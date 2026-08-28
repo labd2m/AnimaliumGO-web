@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Usuario {
+  login       String   @id
+  senha       String
+  nome        String
+  sexo        String
+  foto        String?
+  dtCadastro  DateTime @default(now())
+  temSessao   String
+  nivel       Int      @default(1)
+  xp          Int      @default(0)
+  isAdmin     Boolean  @default(false)
+
+  // Relacionamentos
+  animaisCapturados AnimalUsuario[]
+  reportsVGI        ReportVGI[]
+  ovos              Ovo[]
+}
+
+model Animal {
+  idAnimal       Int      @id @default(autoincrement())
+  classe         String
+  subordem       String
+  familia        String
+  nomePopular    String
+  nomeCientifico String
+  foto           Int   
+  fonte          String
+  origem         String
+  mapa           String
+  habitat        String
+  periculosidade String
+  statusIUCN     String
+  habito         String
+  dieta          String
+  tamanhoMedio   String
+  pesoMedio      String
+
+  idAnimalBase   Int?
+  animalBase     Animal?  @relation("Evolucao", fields: [idAnimalBase], references: [idAnimal])
+  evolucoes      Animal[] @relation("Evolucao")
+
+  capturas         AnimalUsuario[]
+  reportsSugeridos ReportVGI[]
+  retangulos       RetanguloEnvolvente[]
+  eventos          EventoAnimal[]
+  ovos             Ovo[]
+}
+
+model RetanguloEnvolvente {
+  idRetangulo Int   @id @default(autoincrement())
+  idAnimal    Int
+  lat_p1      Float
+  lng_p1      Float
+  lat_p2      Float
+  lng_p2      Float
+  lat_p3      Float
+  lng_p3      Float
+  lat_p4      Float
+  lng_p4      Float
+
+  animal Animal @relation(fields: [idAnimal], references: [idAnimal])
+}
+
+model AnimalUsuario {
+  login         String
+  idAnimal      Int
+  dtCaptura     DateTime
+  latitude      Float
+  longitude     Float
+  estaBloqueado Boolean  @default(false)
+
+  usuario Usuario @relation(fields: [login], references: [login])
+  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal])
+
+  @@id([login, idAnimal, dtCaptura])
+}
+
+model ReportVGI {
+  idReport         Int      @id @default(autoincrement())
+  loginUsuario     String
+  idAnimalSugerido Int
+  fotoReal         String   
+  latitude         Float
+  longitude        Float
+  status           String   @default("Pendente") 
+  dtReport         DateTime @default(now())
+
+  usuario Usuario @relation(fields: [loginUsuario], references: [login])
+  animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal])
+}
+
+model Evento {
+  idEvento   Int      @id @default(autoincrement())
+  nome       String
+  dataInicio DateTime
+  dataFim    DateTime
+
+  animais EventoAnimal[]
+}
+
+model EventoAnimal {
+  idEvento     Int
+  idAnimal     Int
+  taxaAparicao Float
+
+  evento Evento @relation(fields: [idEvento], references: [idEvento])
+  animal Animal @relation(fields: [idAnimal], references: [idAnimal])
+
+  @@id([idEvento, idAnimal])
+}
+
+model TipoOvo {
+  idTipoOvo      String @id
+  foto           Int    
+  fotoIncubadora Int    
+  quilometragem  Float
+  cor            String
+
+  ovos Ovo[]
+}
+
+model Ovo {
+  idOvo        Int     @id @default(autoincrement())
+  idAnimal     Int
+  idTipoOvo    String
+  loginUsuario String
+  incubado     Boolean
+  chocado      Boolean
+  exibido      Boolean
+  kmAndado     Float
+
+  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal])
+  tipoOvo TipoOvo @relation(fields: [idTipoOvo], references: [idTipoOvo])
+  usuario Usuario @relation(fields: [loginUsuario], references: [login])
+}
