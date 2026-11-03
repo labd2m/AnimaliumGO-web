@@ -1,23 +1,32 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import { authRoutes } from "./routes/authRoutes";
+import { userRoutes } from "./routes/userRoutes";
+import { eventRoutes } from "./routes/eventRoutes";
+import { animalRoutes } from "./routes/animalRoutes";
+import { reportVgiRoutes } from "./routes/reportVgiRoutes";
+import { presetRoutes } from "./routes/presetRoutes";
 
-// Inicializa as variáveis de ambiente (arquivo .env)
 dotenv.config();
 
 const app = express();
-const port = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3333;
 
-// Middlewares básicos
 app.use(cors());
 app.use(express.json());
 
-// Rota de teste
-app.get('/', (req, res) => {
-    res.send('Servidor do Animálium GO rodando com sucesso!');
+app.get("/api/health", (req, res) => {
+  res.json({ status: "online" });
 });
 
-// Inicialização do servidor
-app.listen(port, () => {
-    console.log(`Servidor rodando na porta ${port}`);
+app.use("/api/auth", authRoutes);
+app.use("/api/usuarios", userRoutes);
+app.use("/api/eventos", eventRoutes);
+app.use("/api/animais", animalRoutes);
+app.use("/api/vgi", reportVgiRoutes);
+app.use("/api/presets", presetRoutes);
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando na porta ${PORT}`);
 });
