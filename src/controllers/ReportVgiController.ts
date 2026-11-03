@@ -1,0 +1,53 @@
+import { Response } from "express";
+import { ReportVgiService } from "../services/ReportVgiService";
+import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+
+const reportVgiService = new ReportVgiService();
+
+export class ReportVgiController {
+  async create(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const userId = req.userId as string;
+      const file = req.file;
+
+      const formattedData = {
+        idAnimalSugerido: parseInt(req.body.idAnimalSugerido, 10),
+        latitude: parseFloat(req.body.latitude),
+        longitude: parseFloat(req.body.longitude),
+      };
+
+      if (
+        isNaN(formattedData.idAnimalSugerido) ||
+        isNaN(formattedData.latitude) ||
+        isNaN(formattedData.longitude)
+      ) {
+        res
+          .status(400)
+          .json({ error: "Dados de identificação ou localização inválidos." });
+        return;
+      }
+
+      const report = await reportVgiService.createReport(
+        userId,
+        formattedData,
+        file,
+      );
+      res.status(201).json(report);
+    } catch (error: any) {
+      res
+        .status(400)
+        .json({ error: "Erro ao enviar VGI.", details: error.message });
+    }
+  }
+
+  async getAll(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const reports = await reportVgiService.getAllReports();
+      res.status(200).json(reports);
+    } catch (error: any) {
+      res
+        .status(500)
+        .json({ error: "Erro ao buscar reports.", details: error.message });
+    }
+  }
+}
