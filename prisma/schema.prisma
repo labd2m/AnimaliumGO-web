@@ -2,6 +2,12 @@ generator client {
   provider = "prisma-client-js"
 }
 
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../diagrama-animalium.pdf"
+  theme    = "neutral"
+}
+
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
@@ -9,18 +15,16 @@ datasource db {
 }
 
 model Usuario {
-  login       String   @id
-  senha       String
+  id          String   @id 
   nome        String
   sexo        String
   foto        String?
   dtCadastro  DateTime @default(now())
-  temSessao   String
+  temSessao   Boolean  @default(false)
   nivel       Int      @default(1)
   xp          Int      @default(0)
   isAdmin     Boolean  @default(false)
 
-  // Relacionamentos
   animaisCapturados AnimalUsuario[]
   reportsVGI        ReportVGI[]
   ovos              Ovo[]
@@ -33,10 +37,10 @@ model Animal {
   familia        String
   nomePopular    String
   nomeCientifico String
-  foto           Int   
-  fonte          String
-  origem         String
-  mapa           String
+  foto           String   
+  fonte          String?
+  origem         String?
+  mapa           String?
   habitat        String
   periculosidade String
   statusIUCN     String
@@ -57,37 +61,52 @@ model Animal {
 }
 
 model RetanguloEnvolvente {
-  idRetangulo Int   @id @default(autoincrement())
+  idRetangulo Int    @id @default(autoincrement())
   idAnimal    Int
-  lat_p1      Float
-  lng_p1      Float
-  lat_p2      Float
-  lng_p2      Float
-  lat_p3      Float
-  lng_p3      Float
-  lat_p4      Float
-  lng_p4      Float
+  
+  lat_sw      Float
+  lng_sw      Float
+  lat_ne      Float
+  lng_ne      Float
 
-  animal Animal @relation(fields: [idAnimal], references: [idAnimal])
+  animal Animal @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
+}
+
+model PresetHabitat {
+  idPreset   Int               @id @default(autoincrement())
+  nome       String            @unique
+  retangulos RetanguloPreset[]
+}
+
+model RetanguloPreset {
+  idRetangulo Int   @id @default(autoincrement())
+  idPreset    Int
+  
+  lat_sw      Float
+  lng_sw      Float
+  lat_ne      Float
+  lng_ne      Float
+
+  preset PresetHabitat @relation(fields: [idPreset], references: [idPreset], onDelete: Cascade)
 }
 
 model AnimalUsuario {
-  login         String
+  usuarioId     String   
   idAnimal      Int
   dtCaptura     DateTime
   latitude      Float
   longitude     Float
   estaBloqueado Boolean  @default(false)
 
-  usuario Usuario @relation(fields: [login], references: [login])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
   animal  Animal  @relation(fields: [idAnimal], references: [idAnimal])
 
-  @@id([login, idAnimal, dtCaptura])
+  @@id([usuarioId, idAnimal, dtCaptura])
 }
 
 model ReportVGI {
   idReport         Int      @id @default(autoincrement())
-  loginUsuario     String
+  usuarioId        String  
   idAnimalSugerido Int
   fotoReal         String   
   latitude         Float
@@ -95,7 +114,7 @@ model ReportVGI {
   status           String   @default("Pendente") 
   dtReport         DateTime @default(now())
 
-  usuario Usuario @relation(fields: [loginUsuario], references: [login])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
   animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal])
 }
 
@@ -105,7 +124,20 @@ model Evento {
   dataInicio DateTime
   dataFim    DateTime
 
-  animais EventoAnimal[]
+  animais    EventoAnimal[]
+  retangulos RetanguloEvento[] 
+}
+
+model RetanguloEvento {
+  idRetangulo Int    @id @default(autoincrement())
+  idEvento    Int
+  
+  lat_sw      Float
+  lng_sw      Float
+  lat_ne      Float
+  lng_ne      Float
+
+  evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
 }
 
 model EventoAnimal {
@@ -113,7 +145,7 @@ model EventoAnimal {
   idAnimal     Int
   taxaAparicao Float
 
-  evento Evento @relation(fields: [idEvento], references: [idEvento])
+  evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
   animal Animal @relation(fields: [idAnimal], references: [idAnimal])
 
   @@id([idEvento, idAnimal])
@@ -133,7 +165,7 @@ model Ovo {
   idOvo        Int     @id @default(autoincrement())
   idAnimal     Int
   idTipoOvo    String
-  loginUsuario String
+  usuarioId    String  
   incubado     Boolean
   chocado      Boolean
   exibido      Boolean
@@ -141,5 +173,5 @@ model Ovo {
 
   animal  Animal  @relation(fields: [idAnimal], references: [idAnimal])
   tipoOvo TipoOvo @relation(fields: [idTipoOvo], references: [idTipoOvo])
-  usuario Usuario @relation(fields: [loginUsuario], references: [login])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
 }
