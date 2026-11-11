@@ -44,7 +44,7 @@ export class AuthService {
 
     return {
       token: data.session.access_token,
-      user: userProfile,
+      user: userProfile ? { ...userProfile, email: data.user.email } : userProfile,
     };
   }
 }

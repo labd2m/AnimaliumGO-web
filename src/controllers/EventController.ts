@@ -15,6 +15,17 @@ export class EventController {
     }
   }
 
+  async getActive(req: Request, res: Response): Promise<void> {
+    try {
+      const events = await eventService.getActiveEvents();
+      res.status(200).json(events);
+    } catch (error: any) {
+      res
+        .status(500)
+        .json({ error: "Erro ao buscar eventos ativos.", details: error.message });
+    }
+  }
+
   async getById(req: Request, res: Response): Promise<void> {
     try {
       const id = parseInt(req.params.id as string, 10);

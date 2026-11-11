@@ -50,4 +50,16 @@ export class ReportVgiController {
         .json({ error: "Erro ao buscar reports.", details: error.message });
     }
   }
+
+  async updateStatus(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const id = parseInt(req.params.id as string, 10);
+      const report = await reportVgiService.validateReport(id, req.body.status);
+      res.status(200).json(report);
+    } catch (error: any) {
+      res
+        .status(400)
+        .json({ error: "Erro ao atualizar report.", details: error.message });
+    }
+  }
 }

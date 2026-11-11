@@ -7,6 +7,7 @@ import { eventRoutes } from "./routes/eventRoutes";
 import { animalRoutes } from "./routes/animalRoutes";
 import { reportVgiRoutes } from "./routes/reportVgiRoutes";
 import { presetRoutes } from "./routes/presetRoutes";
+import { captureRoutes } from "./routes/captureRoutes";
 
 dotenv.config();
 
@@ -50,6 +51,7 @@ app.use("/api/eventos", eventRoutes);
 app.use("/api/animais", animalRoutes);
 app.use("/api/vgi", reportVgiRoutes);
 app.use("/api/presets", presetRoutes);
+app.use("/api/capturas", captureRoutes);
 
 app.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`);

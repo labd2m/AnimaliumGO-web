@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { UserService } from "../services/UserService";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+import { supabase } from "../integrations/supabase";
 
 const userService = new UserService();
 
@@ -26,7 +27,8 @@ export class UserController {
         return;
       }
 
-      res.status(200).json(user);
+      const { data: authData } = await supabase.auth.admin.getUserById(userId);
+      res.status(200).json({ ...user, email: authData?.user?.email ?? null });
     } catch (error: any) {
       res
         .status(400)
@@ -43,6 +45,19 @@ export class UserController {
       res
         .status(400)
         .json({ error: "Erro ao atualizar usuário.", details: error.message });
+    }
+  }
+
+  async updateProgress(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const userId = req.userId as string;
+      const { xp, nivel } = req.body;
+      const updatedUser = await userService.updateProgress(userId, { xp, nivel });
+      res.status(200).json(updatedUser);
+    } catch (error: any) {
+      res
+        .status(400)
+        .json({ error: "Erro ao atualizar progresso.", details: error.message });
     }
   }
 

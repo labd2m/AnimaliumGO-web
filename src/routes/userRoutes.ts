@@ -17,6 +17,11 @@ userRoutes.put(
   authMiddleware,
   userController.update.bind(userController),
 );
+userRoutes.patch(
+  "/me/progresso",
+  authMiddleware,
+  userController.updateProgress.bind(userController),
+);
 userRoutes.put(
   "/me/password",
   authMiddleware,

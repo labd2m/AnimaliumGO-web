@@ -34,8 +34,9 @@ export class ReportVgiService {
   }
 
   async validateReport(idReport: number, status: string) {
-    if (!["APROVADO", "REJEITADO"].includes(status)) {
-      throw new Error("Status inválido. Use APROVADO ou REJEITADO.");
+    if (isNaN(idReport)) throw new Error("ID inválido.");
+    if (!["Aprovado", "Rejeitado"].includes(status)) {
+      throw new Error("Status inválido. Use Aprovado ou Rejeitado.");
     }
     return this.repository.updateStatus(idReport, status);
   }

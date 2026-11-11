@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ReportVgiController } from "../controllers/ReportVgiController";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { uploadMiddleware } from "../middlewares/uploadMiddleware";
+import { adminMiddleware } from "../middlewares/adminMiddleware";
 
 export const reportVgiRoutes = Router();
 const reportVgiController = new ReportVgiController();
@@ -17,4 +18,11 @@ reportVgiRoutes.get(
   "/",
   authMiddleware,
   reportVgiController.getAll.bind(reportVgiController),
+);
+
+reportVgiRoutes.patch(
+  "/:id/status",
+  authMiddleware,
+  adminMiddleware,
+  reportVgiController.updateStatus.bind(reportVgiController),
 );

@@ -50,7 +50,7 @@ model Animal {
   pesoMedio      String
 
   idAnimalBase   Int?
-  animalBase     Animal?  @relation("Evolucao", fields: [idAnimalBase], references: [idAnimal])
+  animalBase     Animal?  @relation("Evolucao", fields: [idAnimalBase], references: [idAnimal], onDelete: SetNull)
   evolucoes      Animal[] @relation("Evolucao")
 
   capturas         AnimalUsuario[]
@@ -99,7 +99,7 @@ model AnimalUsuario {
   estaBloqueado Boolean  @default(false)
 
   usuario Usuario @relation(fields: [usuarioId], references: [id])
-  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal])
+  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
 
   @@id([usuarioId, idAnimal, dtCaptura])
 }
@@ -115,7 +115,7 @@ model ReportVGI {
   dtReport         DateTime @default(now())
 
   usuario Usuario @relation(fields: [usuarioId], references: [id])
-  animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal])
+  animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal], onDelete: Cascade)
 }
 
 model Evento {
@@ -146,7 +146,7 @@ model EventoAnimal {
   taxaAparicao Float
 
   evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
-  animal Animal @relation(fields: [idAnimal], references: [idAnimal])
+  animal Animal @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
 
   @@id([idEvento, idAnimal])
 }
@@ -171,7 +171,7 @@ model Ovo {
   exibido      Boolean
   kmAndado     Float
 
-  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal])
+  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
   tipoOvo TipoOvo @relation(fields: [idTipoOvo], references: [idTipoOvo])
   usuario Usuario @relation(fields: [usuarioId], references: [id])
 }

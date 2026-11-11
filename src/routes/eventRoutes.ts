@@ -11,6 +11,11 @@ eventRoutes.get(
   eventController.getAll.bind(eventController),
 );
 eventRoutes.get(
+  "/ativos",
+  authMiddleware,
+  eventController.getActive.bind(eventController),
+);
+eventRoutes.get(
   "/:id",
   authMiddleware,
   eventController.getById.bind(eventController),

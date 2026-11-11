@@ -13,6 +13,21 @@ export class EventRepository {
     });
   }
 
+  async findActive(now: Date): Promise<Evento[]> {
+    return prisma.evento.findMany({
+      where: {
+        dataInicio: { lte: now },
+        dataFim: { gte: now },
+      },
+      include: {
+        animais: {
+          include: { animal: true },
+        },
+        retangulos: true,
+      },
+    });
+  }
+
   async findById(idEvento: number): Promise<Evento | null> {
     return prisma.evento.findUnique({
       where: { idEvento },

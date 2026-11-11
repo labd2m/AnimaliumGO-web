@@ -11,6 +11,10 @@ export class EventService {
     return this.repository.findAll();
   }
 
+  async getActiveEvents() {
+    return this.repository.findActive(new Date());
+  }
+
   async getEventById(id: number) {
     if (isNaN(id)) throw new Error("ID inválido.");
     return this.repository.findById(id);

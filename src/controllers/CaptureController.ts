@@ -1,0 +1,37 @@
+import { Response } from "express";
+import { CaptureService } from "../services/CaptureService";
+import { AuthenticatedRequest } from "../middlewares/authMiddleware";
+
+const captureService = new CaptureService();
+
+export class CaptureController {
+  async create(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const userId = req.userId as string;
+
+      const formattedData = {
+        idAnimal: parseInt(req.body.idAnimal, 10),
+        latitude: parseFloat(req.body.latitude),
+        longitude: parseFloat(req.body.longitude),
+      };
+
+      if (
+        isNaN(formattedData.idAnimal) ||
+        isNaN(formattedData.latitude) ||
+        isNaN(formattedData.longitude)
+      ) {
+        res
+          .status(400)
+          .json({ error: "Dados de identificação ou localização inválidos." });
+        return;
+      }
+
+      const capture = await captureService.createCapture(userId, formattedData);
+      res.status(201).json(capture);
+    } catch (error: any) {
+      res
+        .status(400)
+        .json({ error: "Erro ao registrar captura.", details: error.message });
+    }
+  }
+}

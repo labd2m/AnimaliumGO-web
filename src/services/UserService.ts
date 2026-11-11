@@ -27,6 +27,21 @@ export class UserService {
     return this.repository.update(id, safeData);
   }
 
+  async updateProgress(id: string, data: { xp: number; nivel: number }) {
+    if (!id) throw new Error("ID do usuário é obrigatório para atualização.");
+
+    const { xp, nivel } = data;
+
+    if (!Number.isInteger(xp) || xp < 0) {
+      throw new Error("XP inválido. Deve ser um inteiro maior ou igual a 0.");
+    }
+    if (!Number.isInteger(nivel) || nivel < 1 || nivel > 40) {
+      throw new Error("Nível inválido. Deve ser um inteiro entre 1 e 40.");
+    }
+
+    return this.repository.update(id, { xp, nivel });
+  }
+
   async updatePassword(id: string, senhaAtual: string, novaSenha: string) {
     const { data: authData, error: authError } =
       await supabase.auth.admin.getUserById(id);
