@@ -19,6 +19,14 @@ export class ReportVgiRepository {
     });
   }
 
+  async findByUsuario(usuarioId: string): Promise<ReportVGI[]> {
+    return prisma.reportVGI.findMany({
+      where: { usuarioId },
+      include: { animal: true },
+      orderBy: { dtReport: "desc" },
+    });
+  }
+
   async updateStatus(idReport: number, status: string): Promise<ReportVGI> {
     return prisma.reportVGI.update({
       where: { idReport },

@@ -70,6 +70,8 @@ model RetanguloEnvolvente {
   lng_ne      Float
 
   animal Animal @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
+
+  @@index([lat_sw, lat_ne]) // acelera a busca "ponto dentro do retângulo" do spawn
 }
 
 model PresetHabitat {
@@ -116,6 +118,8 @@ model ReportVGI {
 
   usuario Usuario @relation(fields: [usuarioId], references: [id])
   animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal], onDelete: Cascade)
+
+  @@index([status, latitude]) // acelera a busca de relatos aprovados próximos (spawn)
 }
 
 model Evento {

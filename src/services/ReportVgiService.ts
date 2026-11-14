@@ -33,6 +33,11 @@ export class ReportVgiService {
     return this.repository.findAll();
   }
 
+  async getMyReports(userId: string) {
+    if (!userId) throw new Error("ID do usuário é obrigatório.");
+    return this.repository.findByUsuario(userId);
+  }
+
   async validateReport(idReport: number, status: string) {
     if (isNaN(idReport)) throw new Error("ID inválido.");
     if (!["Aprovado", "Rejeitado"].includes(status)) {

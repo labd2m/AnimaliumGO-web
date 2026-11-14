@@ -51,6 +51,20 @@ export class ReportVgiController {
     }
   }
 
+  async getMine(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const reports = await reportVgiService.getMyReports(req.userId as string);
+      res.status(200).json(reports);
+    } catch (error: any) {
+      res
+        .status(500)
+        .json({
+          error: "Erro ao buscar seus reports.",
+          details: error.message,
+        });
+    }
+  }
+
   async updateStatus(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const id = parseInt(req.params.id as string, 10);

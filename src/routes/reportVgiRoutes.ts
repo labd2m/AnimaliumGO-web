@@ -20,6 +20,12 @@ reportVgiRoutes.get(
   reportVgiController.getAll.bind(reportVgiController),
 );
 
+reportVgiRoutes.get(
+  "/me",
+  authMiddleware,
+  reportVgiController.getMine.bind(reportVgiController),
+);
+
 reportVgiRoutes.patch(
   "/:id/status",
   authMiddleware,
