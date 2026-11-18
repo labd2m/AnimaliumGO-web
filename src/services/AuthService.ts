@@ -1,4 +1,4 @@
-import { supabase } from "../integrations/supabase";
+import { supabase, criarClienteAuth } from "../integrations/supabase";
 import { prisma } from "../integrations/prisma";
 import { UserRepository } from "../repositories/UserRepository";
 
@@ -29,7 +29,7 @@ export class AuthService {
   }
 
   async login(email: string, password: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await criarClienteAuth().auth.signInWithPassword({
       email,
       password,
     });
@@ -44,7 +44,28 @@ export class AuthService {
 
     return {
       token: data.session.access_token,
-      user: userProfile ? { ...userProfile, email: data.user.email } : userProfile,
+      refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at,
+      user: userProfile
+        ? { ...userProfile, email: data.user.email }
+        : userProfile,
+    };
+  }
+
+  // Troca um refresh token por uma sessão nova
+  async refresh(refreshToken: string) {
+    const { data, error } = await criarClienteAuth().auth.refreshSession({
+      refresh_token: refreshToken,
+    });
+
+    if (error || !data?.session) {
+      throw new Error(error?.message || "Sessão inválida.");
+    }
+
+    return {
+      token: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at,
     };
   }
 }

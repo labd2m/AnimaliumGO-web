@@ -51,8 +51,10 @@ export class UserController {
   async updateProgress(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const userId = req.userId as string;
-      const { xp, nivel } = req.body;
-      const updatedUser = await userService.updateProgress(userId, { xp, nivel });
+      const updatedUser = await userService.updateProgress(
+        userId,
+        req.body.acao,
+      );
       res.status(200).json(updatedUser);
     } catch (error: any) {
       res

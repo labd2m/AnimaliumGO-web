@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "node scripts/test.mjs run",
+    "test:watch": "node scripts/test.mjs",
+    "test:coverage": "node scripts/test.mjs run --coverage"
   },
   "engines": {
     "node": ">=20"
@@ -21,6 +24,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "multer": "^2.5.0",
+    "sharp": "^0.35.5",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
@@ -29,10 +33,14 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.1.2",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.0",
     "prisma": "^5.22.0",
     "prisma-erd-generator": "^3.2.1",
+    "supertest": "^7.3.2",
     "ts-node-dev": "^2.0.0",
     "tsx": "^4.23.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
   }
 }

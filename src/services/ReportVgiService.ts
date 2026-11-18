@@ -1,13 +1,16 @@
 import { ReportVgiRepository } from "../repositories/ReportVgiRepository";
 import { UploadService } from "./UploadService";
+import { UserService, XP_BY_ACTION } from "./UserService";
 
 export class ReportVgiService {
   private repository: ReportVgiRepository;
   private uploadService: UploadService;
+  private userService: UserService;
 
   constructor() {
     this.repository = new ReportVgiRepository();
     this.uploadService = new UploadService();
+    this.userService = new UserService();
   }
 
   async createReport(userId: string, data: any, file?: Express.Multer.File) {
@@ -43,6 +46,19 @@ export class ReportVgiService {
     if (!["Aprovado", "Rejeitado"].includes(status)) {
       throw new Error("Status inválido. Use Aprovado ou Rejeitado.");
     }
-    return this.repository.updateStatus(idReport, status);
+
+    const report = await this.repository.findById(idReport);
+    if (!report) throw new Error("Relato não encontrado.");
+
+    const updated = await this.repository.updateStatus(idReport, status);
+
+    if (status === "Aprovado" && report.status !== "Aprovado") {
+      await this.userService.grantXp(
+        report.usuarioId,
+        XP_BY_ACTION.vgiAprovado,
+      );
+    }
+
+    return updated;
   }
 }

@@ -56,4 +56,24 @@ export class AuthController {
       });
     }
   }
+
+  async refresh(req: Request, res: Response): Promise<void> {
+    const { refreshToken } = req.body ?? {};
+
+    if (!refreshToken || typeof refreshToken !== "string") {
+      res.status(400).json({ error: "refreshToken é obrigatório." });
+      return;
+    }
+
+    try {
+      const session = await authService.refresh(refreshToken);
+      res.status(200).json(session);
+    } catch (error: any) {
+      // Caso o refresh token inválido, expirado ou já usado, o app deve pedir login de novo
+      res.status(401).json({
+        error: "Sessão expirada. Faça login novamente.",
+        details: error.message,
+      });
+    }
+  }
 }

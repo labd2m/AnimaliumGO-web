@@ -2,13 +2,21 @@ import { Animal } from "@prisma/client";
 import { SpawnRepository } from "../repositories/SpawnRepository";
 
 // Configuração do spawn
-// Raio (metade do lado) do quadrado de influência de cada relato VGI aprovado.
-// 2500 m => quadrado de 5 km de lado. Diminua aqui para "nerfar" o peso dos relatos.
+// Raio do quadrado de influência de cada relato VGI aprovado.
+// 2500 m => quadrado de 5 km de lado. 
 const VGI_RAIO_METROS = 2500;
 const METROS_POR_GRAU_LAT = 111320;
 export const MAX_QUANTIDADE = 10;
 
-// Janelas em hora solar local (ver periodoDoDia)
+// Meia-largura (em graus) do quadrado de influência de um relato VGI na latitude dada.
+// Usado pelo spawn e pela validação da captura, para que ambos usem a mesma área.
+export const getVgiDelta = (lat: number) => {
+  const dLat = VGI_RAIO_METROS / METROS_POR_GRAU_LAT;
+  const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  return { dLat, dLng };
+};
+
+// Janelas em hora solar local
 type Periodo = "Amanhecer" | "Dia" | "Entardecer" | "Noite";
 type Habito = "Diurno" | "Noturno" | "Crepuscular";
 
@@ -63,8 +71,7 @@ export class SpawnService {
 
   // Camada 2: VGI — +1 ticket por relato aprovado (com duplicação)
   private async adicionarVgi(urna: Urna, lat: number, lng: number) {
-    const dLat = VGI_RAIO_METROS / METROS_POR_GRAU_LAT;
-    const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+    const { dLat, dLng } = getVgiDelta(lat);
     const relatos = await this.repository.findRelatosVgiProximos(
       lat,
       lng,

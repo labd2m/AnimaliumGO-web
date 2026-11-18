@@ -27,6 +27,12 @@ export class ReportVgiRepository {
     });
   }
 
+  async findById(idReport: number): Promise<ReportVGI | null> {
+    return prisma.reportVGI.findUnique({
+      where: { idReport },
+    });
+  }
+
   async updateStatus(idReport: number, status: string): Promise<ReportVGI> {
     return prisma.reportVGI.update({
       where: { idReport },

@@ -1,5 +1,19 @@
 import { UserRepository } from "../repositories/UserRepository";
 import { supabase } from "../integrations/supabase";
+import { assertRequiredFields } from "../utils/validation";
+
+export const XP_BY_ACTION = {
+  captura: 20,
+  pokestop: 50,
+  choca: 100,
+  vgiAprovado: 200,
+} as const;
+
+// Únicas ações que o cliente pode informar na rota de progresso.
+export const CLIENT_ACTIONS = ["pokestop", "choca"] as const;
+type ClientAction = (typeof CLIENT_ACTIONS)[number];
+
+const MAX_LEVEL = 40;
 
 export class UserService {
   private repository: UserRepository;
@@ -19,6 +33,7 @@ export class UserService {
 
   async updateUser(id: string, data: any) {
     if (!id) throw new Error("ID do usuário é obrigatório para atualização.");
+    assertRequiredFields(data, ["nome"]);
 
     const safeData = {
       nome: data.nome,
@@ -27,16 +42,32 @@ export class UserService {
     return this.repository.update(id, safeData);
   }
 
-  async updateProgress(id: string, data: { xp: number; nivel: number }) {
+  // O cliente informa apenas a ação, o valor de XP é decidido pelo servidor.
+  async updateProgress(id: string, action: string) {
     if (!id) throw new Error("ID do usuário é obrigatório para atualização.");
 
-    const { xp, nivel } = data;
-
-    if (!Number.isInteger(xp) || xp < 0) {
-      throw new Error("XP inválido. Deve ser um inteiro maior ou igual a 0.");
+    if (!CLIENT_ACTIONS.includes(action as ClientAction)) {
+      throw new Error("Ação inválida.");
     }
-    if (!Number.isInteger(nivel) || nivel < 1 || nivel > 40) {
-      throw new Error("Nível inválido. Deve ser um inteiro entre 1 e 40.");
+
+    return this.grantXp(id, XP_BY_ACTION[action as ClientAction]);
+  }
+
+  // Soma XP e sobe de nível com a mesma regra do app (xp máximo = nivel * 1000, nível máximo 40).
+  async grantXp(id: string, xpGained: number) {
+    const user = await this.repository.findById(id);
+    if (!user) throw new Error("Usuário não encontrado.");
+
+    let xp = user.xp + xpGained;
+    let nivel = user.nivel;
+
+    while (nivel < MAX_LEVEL && xp >= nivel * 1000) {
+      xp -= nivel * 1000;
+      nivel++;
+    }
+    if (nivel >= MAX_LEVEL) {
+      nivel = MAX_LEVEL;
+      xp = Math.min(xp, MAX_LEVEL * 1000);
     }
 
     return this.repository.update(id, { xp, nivel });

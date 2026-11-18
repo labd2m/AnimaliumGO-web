@@ -1,4 +1,8 @@
 import { EventRepository } from "../repositories/EventRepository";
+import { assertRequiredFields, toRectangles } from "../utils/validation";
+
+const isValidNumber = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value);
 
 export class EventService {
   private repository: EventRepository;
@@ -20,40 +24,47 @@ export class EventService {
     return this.repository.findById(id);
   }
 
-  private formatRectangles(rectangles: any[]) {
-    if (!rectangles || !Array.isArray(rectangles)) return [];
+  private formatRectangles(rectangles: any) {
+    return toRectangles(
+      rectangles,
+      "As coordenadas informadas para os retângulos envolventes são inválidas.",
+    );
+  }
 
-    return rectangles.map((bounds: number[][]) => {
-      const sw = bounds[0];
-      const ne = bounds[1];
+  private toValidDate(value: any, label: string) {
+    const date = new Date(value);
+    if (isNaN(date.getTime())) {
+      throw new Error(`Data de ${label} inválida.`);
+    }
+    return date;
+  }
 
-      if (!sw || !ne) {
+  // Cada animal do evento precisa de idAnimal e taxaAparicao numéricos (obrigatórios no EventoAnimal)
+  private validateAnimals(animais: any) {
+    if (animais === undefined) return;
+    if (!Array.isArray(animais)) {
+      throw new Error("A lista de animais do evento é inválida.");
+    }
+    for (const animal of animais) {
+      if (!isValidNumber(animal?.idAnimal) || !isValidNumber(animal?.taxaAparicao)) {
         throw new Error(
-          "As coordenadas informadas para os retângulos envolventes são inválidas.",
+          "Cada animal do evento precisa de idAnimal e taxaAparicao numéricos.",
         );
       }
-
-      return {
-        lat_sw: sw[0],
-        lng_sw: sw[1],
-        lat_ne: ne[0],
-        lng_ne: ne[1],
-      };
-    });
+    }
   }
 
   async createEvent(data: any) {
-    if (!data.nome || !data.dataInicio || !data.dataFim) {
-      throw new Error("Nome, data de início e data de fim são obrigatórios.");
-    }
+    assertRequiredFields(data, ["nome", "dataInicio", "dataFim"]);
+    this.validateAnimals(data.animais);
 
     const { retangulos, ...restData } = data;
     const formattedRectangles = this.formatRectangles(retangulos);
 
     const eventData = {
       ...restData,
-      dataInicio: new Date(data.dataInicio),
-      dataFim: new Date(data.dataFim),
+      dataInicio: this.toValidDate(data.dataInicio, "início"),
+      dataFim: this.toValidDate(data.dataFim, "fim"),
       animais: data.animais || [],
       retangulos: formattedRectangles,
     };
@@ -65,14 +76,21 @@ export class EventService {
     if (isNaN(id))
       throw new Error("ID do evento é obrigatório para atualização.");
 
+    // Edição parcial: só valida os campos enviados
+    assertRequiredFields(
+      data,
+      ["nome", "dataInicio", "dataFim"].filter((field) => field in (data ?? {})),
+    );
+    this.validateAnimals(data.animais);
+
     const { retangulos, ...restData } = data;
     const updateData: any = { ...restData };
 
     if (updateData.dataInicio) {
-      updateData.dataInicio = new Date(updateData.dataInicio);
+      updateData.dataInicio = this.toValidDate(updateData.dataInicio, "início");
     }
     if (updateData.dataFim) {
-      updateData.dataFim = new Date(updateData.dataFim);
+      updateData.dataFim = this.toValidDate(updateData.dataFim, "fim");
     }
 
     if (retangulos !== undefined) {

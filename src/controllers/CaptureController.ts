@@ -34,4 +34,20 @@ export class CaptureController {
         .json({ error: "Erro ao registrar captura.", details: error.message });
     }
   }
+
+  async getMine(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const animals = await captureService.getMyCapturedAnimals(
+        req.userId as string,
+      );
+      res.status(200).json(animals);
+    } catch (error: any) {
+      res
+        .status(500)
+        .json({
+          error: "Erro ao buscar suas capturas.",
+          details: error.message,
+        });
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import { PresetRepository } from "../repositories/PresetRepository";
+import { toRectangles } from "../utils/validation";
 
 export class PresetService {
   private repository: PresetRepository;
@@ -16,26 +17,11 @@ export class PresetService {
     return this.repository.findById(id);
   }
 
-  private formatBounds(boundsArray: any[]) {
-    if (!boundsArray || !Array.isArray(boundsArray)) return [];
-
-    return boundsArray.map((bounds: number[][]) => {
-      const sw = bounds[0];
-      const ne = bounds[1];
-
-      if (!sw || !ne) {
-        throw new Error(
-          "As coordenadas informadas para os retângulos do preset são inválidas.",
-        );
-      }
-
-      return {
-        lat_sw: sw[0],
-        lng_sw: sw[1],
-        lat_ne: ne[0],
-        lng_ne: ne[1],
-      };
-    });
+  private formatBounds(boundsArray: any) {
+    return toRectangles(
+      boundsArray,
+      "As coordenadas informadas para os retângulos do preset são inválidas.",
+    );
   }
 
   async createPreset(payload: any) {

@@ -11,3 +11,9 @@ if (!supabaseUrl || !supabaseServiceKey) {
 }
 
 export const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+// Cliente novo a cada login/refresh
+export const criarClienteAuth = () =>
+  createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });

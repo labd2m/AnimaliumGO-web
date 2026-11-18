@@ -1,4 +1,8 @@
 import { supabase } from "../integrations/supabase";
+import { comprimirImagem } from "../utils/imagem";
+
+// Fotos VGI: lado maior suficiente para o validador identificar a espécie
+const MAX_LADO_UPLOAD = 1280;
 
 export class UploadService {
   async uploadImage(
@@ -9,12 +13,16 @@ export class UploadService {
       throw new Error("Nenhum arquivo fornecido.");
     }
 
-    const uniqueFileName = `${Date.now()}-${file.originalname.replace(/\s+/g, "_")}`;
+    // Rede de segurança: o app já comprime, mas versões antigas (ou outros clientes) não
+    const imagemLeve = await comprimirImagem(file.buffer, MAX_LADO_UPLOAD);
+
+    const nomeBase = file.originalname.replace(/\.[^.]*$/, "").replace(/\s+/g, "_");
+    const uniqueFileName = `${Date.now()}-${nomeBase}.jpg`;
 
     const { data, error } = await supabase.storage
       .from(bucketName)
-      .upload(uniqueFileName, file.buffer, {
-        contentType: file.mimetype,
+      .upload(uniqueFileName, imagemLeve, {
+        contentType: "image/jpeg",
         upsert: false,
       });
 

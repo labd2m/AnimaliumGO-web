@@ -10,3 +10,9 @@ captureRoutes.post(
   authMiddleware,
   captureController.create.bind(captureController),
 );
+
+captureRoutes.get(
+  "/me",
+  authMiddleware,
+  captureController.getMine.bind(captureController),
+);
