@@ -74,7 +74,11 @@ export const validSheetRow = () => ({
 // Gera um .xlsx em memória a partir de linhas.
 export function xlsxBuffer(rows: Record<string, unknown>[]): Buffer {
   const workbook = xlsx.utils.book_new();
-  xlsx.utils.book_append_sheet(workbook, xlsx.utils.json_to_sheet(rows), "Animais");
+  xlsx.utils.book_append_sheet(
+    workbook,
+    xlsx.utils.json_to_sheet(rows),
+    "Animais",
+  );
   return xlsx.write(workbook, { type: "buffer", bookType: "xlsx" });
 }
 

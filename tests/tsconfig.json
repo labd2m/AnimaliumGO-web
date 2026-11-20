@@ -1,0 +1,18 @@
+{
+  // Projeto TypeScript só para os testes (o tsconfig raiz inclui apenas src/).
+  // Sem ele o editor trata tests/ como projeto "inferido" e, no TS 6+, não carrega
+  // @types/node (Buffer, process...). Só checagem: o Vitest executa os testes sozinho.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    // Herdado do raiz para gerar .d.ts do build; nos testes só causaria erros de "tipo não portável"
+    "declaration": false,
+    "declarationMap": false,
+    // Os testes rodam como ESM pelo Vitest/Vite (top-level await, imports sem extensão)
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts"]
+}
