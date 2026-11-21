@@ -32,6 +32,17 @@ type Urna = Map<number, { animal: Animal; tickets: number }>;
 
 const log = (msg: string) => console.log(`[SPAWN] ${msg}`);
 
+// Com SPAWN_LOG_DETALHADO=true, o spawn também lista os animais/relatos REJEITADOS e o
+// motivo (consultas extras só para log). Desligado por padrão: gera muito texto em produção.
+const logDetalhado = () => process.env.SPAWN_LOG_DETALHADO === "true";
+
+// Distância aproximada em metros (suficiente para log; mesma escala do getVgiDelta)
+const distanciaMetros = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+  const dy = (lat2 - lat1) * METROS_POR_GRAU_LAT;
+  const dx = (lng2 - lng1) * METROS_POR_GRAU_LAT * Math.cos((lat1 * Math.PI) / 180);
+  return Math.sqrt(dx * dx + dy * dy);
+};
+
 export class SpawnService {
   private repository = new SpawnRepository();
 
@@ -65,8 +76,19 @@ export class SpawnService {
       urna.set(animal.idAnimal, { animal, tickets: 1 });
     }
     log(
-      `Habitat: ${animais.length} animal(is) -> ${this.descrever(urna) || "nenhum"}`,
+      `Região - puxados: ${animais.length} animal(is) com o ponto dentro do retângulo -> ` +
+        `${this.descrever(urna) || "nenhum"}`,
     );
+
+    if (logDetalhado()) {
+      const fora = await this.repository.findAnimaisForaDoHabitat(lat, lng);
+      const motivos = fora.map((a) =>
+        a._count.retangulos === 0
+          ? `${a.nomePopular}(sem retângulo cadastrado)`
+          : `${a.nomePopular}(ponto fora dos ${a._count.retangulos} retângulo(s))`,
+      );
+      log(`Região - rejeitados (${fora.length}): ${motivos.join(", ") || "nenhum"}`);
+    }
   }
 
   // Camada 2: VGI — +1 ticket por relato aprovado (com duplicação)
@@ -79,7 +101,7 @@ export class SpawnService {
       dLng,
     );
 
-    const bonus = new Map<string, number>();
+    const puxados: string[] = [];
     for (const relato of relatos) {
       const entrada = urna.get(relato.idAnimalSugerido) ?? {
         animal: relato.animal,
@@ -87,18 +109,38 @@ export class SpawnService {
       };
       entrada.tickets++;
       urna.set(relato.idAnimalSugerido, entrada);
-      bonus.set(
-        relato.animal.nomePopular,
-        (bonus.get(relato.animal.nomePopular) ?? 0) + 1,
+      const km = distanciaMetros(lat, lng, relato.latitude, relato.longitude) / 1000;
+      puxados.push(
+        `${relato.animal.nomePopular}(+1, relato #${relato.idReport} aprovado a ${km.toFixed(1)} km)`,
       );
     }
 
-    const resumo = [...bonus]
-      .map(([nome, qtd]) => `${nome}(+${qtd})`)
-      .join(", ");
     log(
-      `VGI (raio ${VGI_RAIO_METROS} m): ${relatos.length} relato(s) -> ${resumo || "nenhum"}`,
+      `VGI - puxados: ${relatos.length} relato(s) aprovado(s) no raio de ${VGI_RAIO_METROS} m -> ` +
+        `${puxados.join(", ") || "nenhum"}`,
     );
+
+    if (logDetalhado()) {
+      const naoAprovados = await this.repository.findRelatosVgiNaoAprovadosProximos(
+        lat,
+        lng,
+        dLat,
+        dLng,
+      );
+      const motivos = naoAprovados.map(
+        (r) => `${r.animal.nomePopular}(relato #${r.idReport} com status=${r.status})`,
+      );
+      log(
+        `VGI - rejeitados no raio (${naoAprovados.length}): ${motivos.join(", ") || "nenhum"}`,
+      );
+
+      const aprovadosForaDoRaio =
+        (await this.repository.countRelatosVgiAprovados()) - relatos.length;
+      log(
+        `VGI - rejeitados por distância: ${aprovadosForaDoRaio} relato(s) aprovado(s) ` +
+          `fora do raio de ${VGI_RAIO_METROS} m`,
+      );
+    }
   }
 
   // Filtro: mantém só animais com a tag de hábito do período atual
@@ -116,7 +158,7 @@ export class SpawnService {
     }
 
     log(
-      `Removidos por não serem ${habito}: ${removidos.join(", ") || "nenhum"}`,
+      `Hábito - rejeitados por não serem ${habito} neste horário: ${removidos.join(", ") || "nenhum"}`,
     );
     log(
       `Urna final: ${this.descrever(urna) || "vazia"} | total de tickets=${this.totalTickets(urna)}`,

@@ -36,7 +36,7 @@ export function loginAs(user: FakeUser = {}, { inDb = true } = {}) {
 
 export const loginAsAdmin = () => loginAs({ id: "admin-1", isAdmin: true });
 
-// Payload completo de Animal (os 13 campos obrigatórios do schema).
+// Payload completo de Animal (os 12 campos obrigatórios + periculosidade, que é opcional).
 export const validAnimal = () => ({
   classe: "Mammalia",
   subordem: "Feliformia",
@@ -53,32 +53,55 @@ export const validAnimal = () => ({
   pesoMedio: "90 kg",
 });
 
-// Linha de planilha completa (colunas usadas pela importação).
+// Linha no formato da planilha oficial (EntradaTeste.xlsx). Foto, Fonte, Origem e Mapa
+// existem na planilha, mas a importação deve ignorá-los.
 export const validSheetRow = () => ({
-  "Nome Popular": "Onça-pintada",
-  "Nome Científico": "Panthera onca",
   Classe: "Mammalia",
   Subordem: "Feliformia",
   Família: "Felidae",
-  Tamanho: "1,8 m",
-  Peso: "90 kg",
-  Dieta: "Carnívoro",
-  Hábitos: "Noturno",
+  "Nome popular": "Onça-pintada",
+  "Nome científico": "Panthera onca",
+  Foto: "https://drive.test/foto-real.jpg",
+  Fonte: "https://fonte.test/onca",
+  Origem: "ZMMG",
+  Mapa: "https://mapa.test/onca",
   Habitat: "Mata Atlântica",
-  "Status IUCN": "nt",
   Periculosidade: "Alta",
-  Regiao_Preset: "Mata",
-  Link_Foto: "https://imagens.test/onca.png",
+  "Status IUCN": "NT (Quase ameaçada)",
+  Hábito: "Noturno",
+  Dieta: "Carnívoro",
+  "Tamanho médio": "1,8 m",
+  "Peso médio": "90 kg",
+  Localização: "Mata",
+  "Imagem Gerada IA": "https://imagens.test/onca.png",
 });
 
-// Gera um .xlsx em memória a partir de linhas.
-export function xlsxBuffer(rows: Record<string, unknown>[]): Buffer {
+// Gera um .xlsx em memória: cada array de linhas vira uma aba ("Animais", "Aba2", ...).
+export function xlsxBuffer(...abas: Record<string, unknown>[][]): Buffer {
   const workbook = xlsx.utils.book_new();
-  xlsx.utils.book_append_sheet(
-    workbook,
-    xlsx.utils.json_to_sheet(rows),
-    "Animais",
-  );
+  abas.forEach((rows, i) => {
+    xlsx.utils.book_append_sheet(
+      workbook,
+      xlsx.utils.json_to_sheet(rows),
+      i === 0 ? "Animais" : `Aba${i + 1}`,
+    );
+  });
+  return xlsx.write(workbook, { type: "buffer", bookType: "xlsx" });
+}
+
+// Igual ao xlsxBuffer de 1 aba, mas a coluna "Imagem Gerada IA" vira hiperlink
+// (texto = nome do arquivo, URL só no link), como na planilha real.
+export function xlsxBufferComHiperlink(rows: Record<string, unknown>[]): Buffer {
+  const workbook = xlsx.utils.book_new();
+  const ws = xlsx.utils.json_to_sheet(rows);
+  const col = Object.keys(rows[0] ?? {}).indexOf("Imagem Gerada IA");
+  rows.forEach((row, i) => {
+    const cell = ws[xlsx.utils.encode_cell({ r: i + 1, c: col })];
+    if (!cell) return;
+    cell.l = { Target: String(row["Imagem Gerada IA"]) };
+    cell.v = "Onça estilizada.png";
+  });
+  xlsx.utils.book_append_sheet(workbook, ws, "Animais");
   return xlsx.write(workbook, { type: "buffer", bookType: "xlsx" });
 }
 

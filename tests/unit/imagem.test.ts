@@ -31,6 +31,23 @@ describe("comprimirImagem", () => {
     expect(meta.height).toBe(200);
   });
 
+  it("em 'webp' preserva o fundo transparente (pin do mapa no app)", async () => {
+    const pngTransparente = await sharp({
+      create: { width: 2000, height: 1000, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .png()
+      .toBuffer();
+
+    const saida = await comprimirImagem(pngTransparente, 1024, "webp");
+    const meta = await sharp(saida).metadata();
+    const { data } = await sharp(saida).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+
+    expect(meta.format).toBe("webp");
+    expect(meta.hasAlpha).toBe(true);
+    expect(meta.width).toBe(1024);
+    expect(data[3]).toBe(0); // 1º pixel continua totalmente transparente (não virou preto)
+  });
+
   it("rejeita arquivo que não é imagem", async () => {
     await expect(comprimirImagem(Buffer.from("texto"), 1024)).rejects.toThrow();
   });

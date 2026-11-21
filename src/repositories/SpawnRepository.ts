@@ -30,4 +30,46 @@ export class SpawnRepository {
       include: { animal: true },
     });
   }
+
+  // ---- Consultas usadas SÓ pelo log detalhado (SPAWN_LOG_DETALHADO=true) ----
+
+  // Animais cujo habitat NÃO contém o ponto (rejeitados na etapa de região), com quantos
+  // retângulos cada um tem, para explicar o motivo (sem retângulo x ponto fora deles).
+  async findAnimaisForaDoHabitat(lat: number, lng: number) {
+    return prisma.animal.findMany({
+      where: {
+        NOT: {
+          retangulos: {
+            some: {
+              lat_sw: { lte: lat },
+              lat_ne: { gte: lat },
+              lng_sw: { lte: lng },
+              lng_ne: { gte: lng },
+            },
+          },
+        },
+      },
+      select: {
+        idAnimal: true,
+        nomePopular: true,
+        _count: { select: { retangulos: true } },
+      },
+    });
+  }
+
+  // Relatos VGI dentro do quadrado do usuário, mas ainda não aprovados (rejeitados pelo status).
+  async findRelatosVgiNaoAprovadosProximos(lat: number, lng: number, dLat: number, dLng: number) {
+    return prisma.reportVGI.findMany({
+      where: {
+        status: { not: "Aprovado" },
+        latitude: { gte: lat - dLat, lte: lat + dLat },
+        longitude: { gte: lng - dLng, lte: lng + dLng },
+      },
+      include: { animal: true },
+    });
+  }
+
+  async countRelatosVgiAprovados() {
+    return prisma.reportVGI.count({ where: { status: "Aprovado" } });
+  }
 }

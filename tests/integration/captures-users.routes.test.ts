@@ -30,6 +30,20 @@ describe("POST /api/capturas", () => {
     expect(prismaMock.usuario.update).not.toHaveBeenCalled();
   });
 
+  it("origem 'ovo' fora da área → 201 (animal chocado não depende da região)", async () => {
+    const { auth } = loginAs({ id: "u1" });
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
+
+    const res = await request(app)
+      .post("/api/capturas")
+      .set(auth)
+      .send({ ...capture, origem: "ovo" });
+
+    expect(res.status).toBe(201);
+    expect(prismaMock.retanguloEnvolvente.count).not.toHaveBeenCalled();
+    expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+  });
+
   it("captura válida → 201 com +20 XP", async () => {
     const { auth } = loginAs({ id: "u1" });
     prismaMock.retanguloEnvolvente.count.mockResolvedValue(1);

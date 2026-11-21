@@ -71,3 +71,46 @@ describe("SpawnService.sortearAnimais — peso do VGI", () => {
     expect((await service.sortearAnimais(0, 0, 1, 12))[0]?.idAnimal).toBe(1);
   });
 });
+
+describe("SpawnService.sortearAnimais — logs de debug", () => {
+  const linhasDoLog = () =>
+    (console.log as any).mock.calls.map((c: any[]) => String(c[0])).join("\n");
+
+  it("sem SPAWN_LOG_DETALHADO não faz as consultas extras de rejeitados", async () => {
+    habitatCom(DIURNO);
+    await service.sortearAnimais(0, 0, 1, 12);
+
+    expect(prismaMock.animal.findMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.reportVGI.findMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
+    expect(linhasDoLog()).toContain("Região - puxados");
+  });
+
+  it("com SPAWN_LOG_DETALHADO=true loga rejeitados de região e VGI com o motivo", async () => {
+    vi.stubEnv("SPAWN_LOG_DETALHADO", "true");
+    prismaMock.animal.findMany
+      .mockResolvedValueOnce([DIURNO]) // dentro do habitat
+      .mockResolvedValueOnce([
+        { idAnimal: 7, nomePopular: "Sem Área", _count: { retangulos: 0 } },
+        { idAnimal: 8, nomePopular: "Longe", _count: { retangulos: 2 } },
+      ]);
+    prismaMock.reportVGI.findMany
+      .mockResolvedValueOnce([
+        { idReport: 1, idAnimalSugerido: 1, latitude: 0, longitude: 0.01, animal: DIURNO },
+      ])
+      .mockResolvedValueOnce([
+        { idReport: 2, status: "Pendente", animal: { nomePopular: "Tatu" } },
+      ]);
+    prismaMock.reportVGI.count.mockResolvedValue(5);
+
+    await service.sortearAnimais(0, 0, 1, 12);
+    vi.unstubAllEnvs();
+
+    const log = linhasDoLog();
+    expect(log).toContain("Sem Área(sem retângulo cadastrado)");
+    expect(log).toContain("Longe(ponto fora dos 2 retângulo(s))");
+    expect(log).toContain("relato #1 aprovado a 1.1 km");
+    expect(log).toContain("Tatu(relato #2 com status=Pendente)");
+    expect(log).toContain("4 relato(s) aprovado(s) fora do raio");
+  });
+});

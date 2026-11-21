@@ -42,7 +42,7 @@ model Animal {
   origem         String?
   mapa           String?
   habitat        String
-  periculosidade String
+  periculosidade String?
   statusIUCN     String
   habito         String
   dieta          String

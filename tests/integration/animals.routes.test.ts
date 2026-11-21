@@ -33,7 +33,7 @@ describe("POST /api/animais — validação de obrigatórios", () => {
     expect(prismaMock.animal.create).not.toHaveBeenCalled();
   });
 
-  it("body vazio → 400 listando os 13 campos obrigatórios", async () => {
+  it("body vazio → 400 listando todos os campos obrigatórios", async () => {
     const { auth } = loginAsAdmin();
     const res = await request(app).post("/api/animais").set(auth).send({});
 
@@ -110,10 +110,17 @@ describe("POST /api/animais/import", () => {
   it("planilha mista grava a linha válida e reporta a incompleta", async () => {
     const { auth } = loginAsAdmin();
     stubImageFetch();
-    prismaMock.presetHabitat.findMany.mockResolvedValue([]);
+    prismaMock.presetHabitat.findMany.mockResolvedValue([
+      { nome: "Mata", retangulos: [] },
+    ]);
+    prismaMock.animal.findMany.mockResolvedValue([]);
     prismaMock.animal.create.mockResolvedValue({ idAnimal: 1 });
 
-    const incompleta: any = { ...validSheetRow(), "Nome Popular": "Tatu" };
+    const incompleta: any = {
+      ...validSheetRow(),
+      "Nome popular": "Tatu",
+      "Nome científico": "Dasypus novemcinctus",
+    };
     delete incompleta.Dieta;
 
     const res = await request(app)
@@ -124,7 +131,7 @@ describe("POST /api/animais/import", () => {
     expect(res.status).toBe(200);
     expect(res.body.relatorio.success).toBe(1);
     expect(res.body.relatorio.failed).toBe(1);
-    expect(res.body.relatorio.errors[0]).toContain("Linha 3 (Tatu)");
+    expect(res.body.relatorio.errors[0]).toContain("Aba Animais, linha 3 (Tatu)");
     expect(res.body.relatorio.errors[0]).toContain("dieta");
     expect(prismaMock.animal.create).toHaveBeenCalledTimes(1);
   });

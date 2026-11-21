@@ -13,6 +13,8 @@ export class CaptureController {
         idAnimal: parseInt(req.body.idAnimal, 10),
         latitude: parseFloat(req.body.latitude),
         longitude: parseFloat(req.body.longitude),
+        // "ovo" = animal chocado de um ovo (ver CaptureService); ausente = captura no mapa
+        origem: req.body.origem === "ovo" ? ("ovo" as const) : undefined,
       };
 
       if (

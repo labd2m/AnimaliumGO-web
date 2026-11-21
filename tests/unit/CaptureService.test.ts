@@ -13,7 +13,7 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
     prismaMock.retanguloEnvolvente.count.mockResolvedValue(1);
     prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
 
-    const result = await service.createCapture("u1", capture);
+    const result: any = await service.createCapture("u1", capture);
 
     expect(result.progresso).toEqual({ xp: 20, nivel: 1 });
     expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
@@ -59,6 +59,20 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
     );
     expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
     expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+  });
+
+  it("origem 'ovo': grava sem checar a área e sem XP de captura", async () => {
+    addUser({ id: "u1" });
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
+
+    const result: any = await service.createCapture("u1", { ...capture, origem: "ovo" });
+
+    expect(prismaMock.retanguloEnvolvente.count).not.toHaveBeenCalled();
+    expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
+    expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+    expect(result.progresso).toBeUndefined();
+    // "origem" não é coluna do banco
+    expect(prismaMock.animalUsuario.create.mock.calls[0]![0].data.origem).toBeUndefined();
   });
 
   it("exige o id do usuário", async () => {
