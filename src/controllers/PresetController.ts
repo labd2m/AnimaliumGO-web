@@ -62,6 +62,11 @@ export class PresetController {
       await presetService.deletePreset(id);
       res.status(204).send();
     } catch (error: any) {
+      // P2025: registro não encontrado (já foi excluído ou nunca existiu)
+      if (error?.code === "P2025") {
+        res.status(404).json({ error: "Preset não encontrado." });
+        return;
+      }
       res
         .status(400)
         .json({ error: "Erro ao deletar preset.", details: error.message });
