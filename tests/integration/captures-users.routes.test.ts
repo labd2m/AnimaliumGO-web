@@ -160,4 +160,15 @@ describe("/api/usuarios/me", () => {
     const res = await request(app).put("/api/usuarios/me/password").set(auth).send({});
     expect(res.status).toBe(400);
   });
+
+  it("PUT /password com senha fraca → 400 sem chamar o Auth", async () => {
+    const { auth } = loginAs();
+    const res = await request(app)
+      .put("/api/usuarios/me/password")
+      .set(auth)
+      .send({ senhaAtual: "Atual@123", novaSenha: "fraca" });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/A senha precisa ter/);
+    expect(supabaseMock.auth.admin.updateUserById).not.toHaveBeenCalled();
+  });
 });

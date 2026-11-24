@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { AuthService } from "../services/AuthService";
+import { validatePassword } from "../utils/validation";
 
 const authService = new AuthService();
 
@@ -18,8 +19,9 @@ export class AuthController {
         return;
       }
 
-      if (typeof password !== "string" || password.length < 6) {
-        res.status(400).json({ error: "A senha deve ter no mínimo 6 caracteres." });
+      const senhaInvalida = validatePassword(password);
+      if (senhaInvalida) {
+        res.status(400).json({ error: senhaInvalida });
         return;
       }
 

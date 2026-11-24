@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { UserService } from "../services/UserService";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 import { supabase } from "../integrations/supabase";
+import { validatePassword } from "../utils/validation";
 
 const userService = new UserService();
 
@@ -75,6 +76,12 @@ export class UserController {
         res
           .status(400)
           .json({ error: "Dados incompletos para a alteração de senha." });
+        return;
+      }
+
+      const senhaInvalida = validatePassword(novaSenha);
+      if (senhaInvalida) {
+        res.status(400).json({ error: senhaInvalida });
         return;
       }
 

@@ -36,3 +36,19 @@ export const toRectangles = (bounds: any, errorMessage: string) => {
     };
   });
 };
+
+// Regra única de senha (cadastro e troca). Mesma regra exibida no site e no app.
+const PASSWORD_RULES: { test: (s: string) => boolean; label: string }[] = [
+  { test: (s) => s.length >= 8, label: "pelo menos 8 caracteres" },
+  { test: (s) => /[A-Z]/.test(s) && /[a-z]/.test(s), label: "letras maiúsculas e minúsculas" },
+  { test: (s) => /[0-9]/.test(s), label: "pelo menos um número" },
+  { test: (s) => /[^A-Za-z0-9]/.test(s), label: "pelo menos um caractere especial" },
+];
+
+// Retorna null se a senha for válida, ou uma mensagem dizendo o que falta.
+export const validatePassword = (senha: unknown): string | null => {
+  if (typeof senha !== "string") return "Senha inválida.";
+  const faltando = PASSWORD_RULES.filter((r) => !r.test(senha)).map((r) => r.label);
+  if (faltando.length === 0) return null;
+  return `A senha precisa ter: ${faltando.join(", ")}.`;
+};
