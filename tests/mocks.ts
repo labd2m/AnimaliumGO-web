@@ -6,6 +6,7 @@ const model = () => ({
   findUnique: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
+  updateMany: vi.fn(),
   delete: vi.fn(),
   deleteMany: vi.fn(),
   count: vi.fn(),

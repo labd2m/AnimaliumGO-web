@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ReportVgiService } from "../../src/services/ReportVgiService";
+import { ReportVgiError, ReportVgiService } from "../../src/services/ReportVgiService";
 import { prismaMock, storageBucket, PUBLIC_URL } from "../mocks";
 import { addUser } from "../helpers";
 
@@ -19,7 +19,21 @@ describe("ReportVgiService.createReport", () => {
     expect(storageBucket.upload).not.toHaveBeenCalled();
   });
 
+  it("espécie inexistente → 422, sem upload e sem gravar", async () => {
+    prismaMock.animal.findUnique.mockResolvedValue(null);
+
+    const erro = await service
+      .createReport("u1", { idAnimalSugerido: 999, latitude: 1, longitude: 1 }, file)
+      .catch((e) => e);
+
+    expect(erro).toBeInstanceOf(ReportVgiError);
+    expect(erro.status).toBe(422);
+    expect(storageBucket.upload).not.toHaveBeenCalled();
+    expect(prismaMock.reportVGI.create).not.toHaveBeenCalled();
+  });
+
   it("grava o relato como Pendente com a URL da foto", async () => {
+    prismaMock.animal.findUnique.mockResolvedValue({ idAnimal: 2 });
     prismaMock.reportVGI.create.mockResolvedValue({ idReport: 1 });
     await service.createReport(
       "u1",
@@ -46,29 +60,49 @@ describe("ReportVgiService.validateReport", () => {
   it("Pendente → Aprovado concede +200 XP ao AUTOR do relato", async () => {
     addUser({ id: "autor", xp: 0, nivel: 1 });
     prismaMock.reportVGI.findUnique.mockResolvedValue(report("Pendente"));
-    prismaMock.reportVGI.update.mockResolvedValue(report("Aprovado"));
+    prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 1 });
 
-    await service.validateReport(1, "Aprovado");
+    const result = await service.validateReport(1, "Aprovado");
 
+    expect(result.status).toBe("Aprovado");
     expect(prismaMock.usuario.update).toHaveBeenCalledWith({
       where: { id: "autor" },
       data: { xp: 200, nivel: 1 },
     });
   });
 
-  it("reaprovar um relato já aprovado não concede XP de novo", async () => {
+  it("a atualização é condicionada a status Pendente (atômica)", async () => {
     addUser({ id: "autor" });
-    prismaMock.reportVGI.findUnique.mockResolvedValue(report("Aprovado"));
-    prismaMock.reportVGI.update.mockResolvedValue(report("Aprovado"));
+    prismaMock.reportVGI.findUnique.mockResolvedValue(report("Pendente"));
+    prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 1 });
 
-    await service.validateReport(1, "Aprovado");
-    expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+    await service.validateReport(1, "Rejeitado");
+
+    expect(prismaMock.reportVGI.updateMany).toHaveBeenCalledWith({
+      where: { idReport: 1, status: "Pendente" },
+      data: { status: "Rejeitado" },
+    });
   });
+
+  it.each(["Aprovado", "Rejeitado"])(
+    "relato já %s → 409 e nenhum XP (sem re-aprovação nem corrida)",
+    async (atual) => {
+      addUser({ id: "autor" });
+      prismaMock.reportVGI.findUnique.mockResolvedValue(report(atual));
+      prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 0 });
+
+      const erro = await service.validateReport(1, "Aprovado").catch((e) => e);
+
+      expect(erro).toBeInstanceOf(ReportVgiError);
+      expect(erro.status).toBe(409);
+      expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejeitar não concede XP", async () => {
     addUser({ id: "autor" });
     prismaMock.reportVGI.findUnique.mockResolvedValue(report("Pendente"));
-    prismaMock.reportVGI.update.mockResolvedValue(report("Rejeitado"));
+    prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 1 });
 
     await service.validateReport(1, "Rejeitado");
     expect(prismaMock.usuario.update).not.toHaveBeenCalled();
@@ -91,6 +125,6 @@ describe("ReportVgiService.validateReport", () => {
     await expect(service.validateReport(99, "Aprovado")).rejects.toThrow(
       "Relato não encontrado.",
     );
-    expect(prismaMock.reportVGI.update).not.toHaveBeenCalled();
+    expect(prismaMock.reportVGI.updateMany).not.toHaveBeenCalled();
   });
 });

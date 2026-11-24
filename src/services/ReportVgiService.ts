@@ -2,6 +2,16 @@ import { ReportVgiRepository } from "../repositories/ReportVgiRepository";
 import { UploadService } from "./UploadService";
 import { UserService, XP_BY_ACTION } from "./UserService";
 
+// Erro com o status HTTP que o controller deve devolver
+export class ReportVgiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 export class ReportVgiService {
   private repository: ReportVgiRepository;
   private uploadService: UploadService;
@@ -16,6 +26,12 @@ export class ReportVgiService {
   async createReport(userId: string, data: any, file?: Express.Multer.File) {
     if (!file) {
       throw new Error("A foto do animal é obrigatória para o reporte VGI.");
+    }
+
+    // Valida antes do upload (não deixa foto órfã no bucket). 422 = o app descarta o relato
+    // da fila offline em vez de reenviá-lo para sempre.
+    if (!(await this.repository.animalExists(data.idAnimalSugerido))) {
+      throw new ReportVgiError("Espécie não encontrada.", 422);
     }
 
     const fotoUrl = await this.uploadService.uploadImage(file, "vgi-fotos");
@@ -48,17 +64,17 @@ export class ReportVgiService {
     }
 
     const report = await this.repository.findById(idReport);
-    if (!report) throw new Error("Relato não encontrado.");
+    if (!report) throw new ReportVgiError("Relato não encontrado.", 404);
 
-    const updated = await this.repository.updateStatus(idReport, status);
+    // Só sai de "Pendente", e de forma atômica: duas aprovações simultâneas ou um
+    // Aprovado → Rejeitado → Aprovado não concedem o XP duas vezes.
+    const changed = await this.repository.updateStatusIfPending(idReport, status);
+    if (!changed) throw new ReportVgiError("Relato já validado.", 409);
 
-    if (status === "Aprovado" && report.status !== "Aprovado") {
-      await this.userService.grantXp(
-        report.usuarioId,
-        XP_BY_ACTION.vgiAprovado,
-      );
+    if (status === "Aprovado") {
+      await this.userService.grantXp(report.usuarioId, XP_BY_ACTION.vgiAprovado);
     }
 
-    return updated;
+    return { ...report, status };
   }
 }

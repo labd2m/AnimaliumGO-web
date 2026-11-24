@@ -33,10 +33,20 @@ export class ReportVgiRepository {
     });
   }
 
-  async updateStatus(idReport: number, status: string): Promise<ReportVGI> {
-    return prisma.reportVGI.update({
-      where: { idReport },
+  // Atualiza só se ainda estiver Pendente (condição no próprio UPDATE). true = mudou.
+  async updateStatusIfPending(idReport: number, status: string): Promise<boolean> {
+    const { count } = await prisma.reportVGI.updateMany({
+      where: { idReport, status: "Pendente" },
       data: { status },
     });
+    return count === 1;
+  }
+
+  async animalExists(idAnimal: number): Promise<boolean> {
+    const animal = await prisma.animal.findUnique({
+      where: { idAnimal },
+      select: { idAnimal: true },
+    });
+    return animal != null;
   }
 }

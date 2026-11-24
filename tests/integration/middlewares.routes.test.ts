@@ -95,6 +95,7 @@ describe("uploadMiddleware (POST /api/vgi)", () => {
 
   it("aceita imagem válida", async () => {
     const { auth } = loginAs();
+    prismaMock.animal.findUnique.mockResolvedValue({ idAnimal: 1 });
     prismaMock.reportVGI.create.mockResolvedValue({ idReport: 1 });
 
     const res = await request(app)

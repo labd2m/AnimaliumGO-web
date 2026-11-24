@@ -27,8 +27,23 @@ describe("POST /api/vgi", () => {
     expect(res.status).toBe(400);
   });
 
+  it("espécie inexistente → 422 (o app descarta o relato da fila)", async () => {
+    const { auth } = loginAs();
+    prismaMock.animal.findUnique.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post("/api/vgi")
+      .set(auth)
+      .field(fields)
+      .attach("foto", ...image);
+
+    expect(res.status).toBe(422);
+    expect(prismaMock.reportVGI.create).not.toHaveBeenCalled();
+  });
+
   it("imagem válida → 201 como Pendente", async () => {
     const { auth } = loginAs({ id: "u1" });
+    prismaMock.animal.findUnique.mockResolvedValue({ idAnimal: 2 });
     prismaMock.reportVGI.create.mockResolvedValue({ idReport: 1, status: "Pendente" });
 
     const res = await request(app)
@@ -53,7 +68,9 @@ describe("PATCH /api/vgi/:id/status", () => {
     prismaMock.reportVGI.findUnique
       .mockResolvedValueOnce({ idReport: 1, usuarioId: "autor", status: "Pendente" })
       .mockResolvedValueOnce({ idReport: 1, usuarioId: "autor", status: "Aprovado" });
-    prismaMock.reportVGI.update.mockResolvedValue({ idReport: 1, status: "Aprovado" });
+    prismaMock.reportVGI.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
 
     const first = await request(app)
       .patch("/api/vgi/1/status")
@@ -65,7 +82,7 @@ describe("PATCH /api/vgi/:id/status", () => {
       .send({ status: "Aprovado" });
 
     expect(first.status).toBe(200);
-    expect(second.status).toBe(200);
+    expect(second.status).toBe(409); // já validado
     expect(fakeDb.users.get("autor").xp).toBe(200);
   });
 
@@ -131,12 +148,14 @@ describe("GET /api/spawn/animais", () => {
 });
 
 describe("/api/auth", () => {
-  const registro = { nome: "Ana", email: "ana@x.com", password: "123456", sexo: "F" };
+  const registro = { nome: "Ana", email: "ana@x.com", password: "Senha@123", sexo: "F" };
 
   it.each([
     ["campos faltando", { email: "ana@x.com" }],
     ["sexo inválido", { ...registro, sexo: "X" }],
     ["senha curta", { ...registro, password: "123" }],
+    ["senha sem caractere especial", { ...registro, password: "Senha1234" }],
+    ["senha sem maiúscula", { ...registro, password: "senha@123" }],
   ])("register com %s → 400", async (_label, body) => {
     const res = await request(app).post("/api/auth/register").send(body);
     expect(res.status).toBe(400);

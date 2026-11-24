@@ -1,8 +1,12 @@
 import { Response } from "express";
-import { ReportVgiService } from "../services/ReportVgiService";
+import { ReportVgiError, ReportVgiService } from "../services/ReportVgiService";
 import { AuthenticatedRequest } from "../middlewares/authMiddleware";
 
 const reportVgiService = new ReportVgiService();
+
+// 404/409/422 vêm do service; demais falhas continuam como 400
+const statusDoErro = (error: unknown) =>
+  error instanceof ReportVgiError ? error.status : 400;
 
 export class ReportVgiController {
   async create(req: AuthenticatedRequest, res: Response): Promise<void> {
@@ -35,7 +39,7 @@ export class ReportVgiController {
       res.status(201).json(report);
     } catch (error: any) {
       res
-        .status(400)
+        .status(statusDoErro(error))
         .json({ error: "Erro ao enviar VGI.", details: error.message });
     }
   }
@@ -72,7 +76,7 @@ export class ReportVgiController {
       res.status(200).json(report);
     } catch (error: any) {
       res
-        .status(400)
+        .status(statusDoErro(error))
         .json({ error: "Erro ao atualizar report.", details: error.message });
     }
   }
