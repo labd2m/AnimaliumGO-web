@@ -9,7 +9,7 @@ const validEvent = () => ({
   dataInicio: "2026-11-01",
   dataFim: "2026-11-30",
   retangulos: [[[1, 2], [3, 4]]],
-  animais: [{ idAnimal: 1, taxaAparicao: 50 }],
+  animais: [{ idAnimal: 1, taxaAparicao: 150 }],
 });
 
 describe("EventService.createEvent", () => {
@@ -23,7 +23,7 @@ describe("EventService.createEvent", () => {
     expect(data.retangulos.create).toEqual([
       { lat_sw: 1, lng_sw: 2, lat_ne: 3, lng_ne: 4 },
     ]);
-    expect(data.animais.create).toEqual([{ idAnimal: 1, taxaAparicao: 50 }]);
+    expect(data.animais.create).toEqual([{ idAnimal: 1, taxaAparicao: 150 }]);
   });
 
   it("lista todos os campos obrigatórios ausentes", async () => {
@@ -48,6 +48,20 @@ describe("EventService.createEvent", () => {
       service.createEvent({ ...validEvent(), animais: [item] }),
     ).rejects.toThrow("idAnimal e taxaAparicao");
     expect(prismaMock.evento.create).not.toHaveBeenCalled();
+  });
+
+  it.each([99, 0, 501, 50])("rejeita taxaAparicao fora de 100–500: %i", async (taxa) => {
+    await expect(
+      service.createEvent({ ...validEvent(), animais: [{ idAnimal: 1, taxaAparicao: taxa }] }),
+    ).rejects.toThrow("deve estar entre 100");
+    expect(prismaMock.evento.create).not.toHaveBeenCalled();
+  });
+
+  it.each([100, 500])("aceita os limites da taxaAparicao: %i", async (taxa) => {
+    prismaMock.evento.create.mockResolvedValue({ idEvento: 1 });
+    await expect(
+      service.createEvent({ ...validEvent(), animais: [{ idAnimal: 1, taxaAparicao: taxa }] }),
+    ).resolves.toBeDefined();
   });
 
   it("rejeita retângulo malformado", async () => {

@@ -9,7 +9,7 @@ const validEvent = () => ({
   dataInicio: "2026-11-01",
   dataFim: "2026-11-30",
   retangulos: [[[1, 2], [3, 4]]],
-  animais: [{ idAnimal: 1, taxaAparicao: 50 }],
+  animais: [{ idAnimal: 1, taxaAparicao: 150 }],
 });
 
 describe("POST /api/eventos — validação", () => {

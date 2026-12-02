@@ -19,6 +19,7 @@ export const prismaMock = {
   reportVGI: model(),
   animalUsuario: model(),
   evento: model(),
+  eventoAnimal: model(),
   presetHabitat: model(),
   ovo: model(),
 };
@@ -57,6 +58,10 @@ export function resetMocks() {
   vi.resetAllMocks();
   fakeDb.users.clear();
   fakeDb.tokens.clear();
+
+  // Padrão: nenhum evento ativo (spawn e captura seguem a regra normal)
+  prismaMock.eventoAnimal.findMany.mockResolvedValue([]);
+  prismaMock.eventoAnimal.count.mockResolvedValue(0);
 
   prismaMock.usuario.findUnique.mockImplementation(
     async ({ where }: any) => fakeDb.users.get(where.id) ?? null,

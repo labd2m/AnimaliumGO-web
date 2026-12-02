@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { app } from "../../src/app";
 import { fakeDb, prismaMock, supabaseMock } from "../mocks";
@@ -7,6 +7,33 @@ import { loginAs } from "../helpers";
 const capture = { idAnimal: 5, latitude: -20.75, longitude: -42.88 };
 
 describe("POST /api/capturas", () => {
+  // Por padrão o animal vale para qualquer horário: os casos abaixo não dependem do relógio
+  beforeEach(() => {
+    prismaMock.animal.findUnique.mockResolvedValue({ habito: "Diurno/Noturno/Crepuscular" });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("animal diurno à noite (hora solar) → 400 sem gravar e sem XP", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-24T22:00:00Z")); // longitude 0: hora solar = UTC
+    const { auth } = loginAs({ id: "u1" });
+    prismaMock.retanguloEnvolvente.count.mockResolvedValue(1);
+    prismaMock.animal.findUnique.mockResolvedValue({ habito: "Diurno" });
+
+    const res = await request(app)
+      .post("/api/capturas")
+      .set(auth)
+      .send({ ...capture, longitude: 0 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.details).toContain("não está ativo neste horário");
+    expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
+    expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["sem idAnimal", { latitude: 1, longitude: 1 }],
     ["latitude não numérica", { ...capture, latitude: "abc" }],

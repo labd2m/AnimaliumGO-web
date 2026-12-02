@@ -1,5 +1,6 @@
 import { EventRepository } from "../repositories/EventRepository";
 import { assertRequiredFields, toRectangles } from "../utils/validation";
+import { TAXA_APARICAO_MAX, TAXA_APARICAO_MIN } from "./regrasAparicao";
 
 const isValidNumber = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value);
@@ -39,7 +40,8 @@ export class EventService {
     return date;
   }
 
-  // Cada animal do evento precisa de idAnimal e taxaAparicao numéricos (obrigatórios no EventoAnimal)
+  // Cada animal do evento precisa de idAnimal e taxaAparicao numéricos (obrigatórios no EventoAnimal).
+  // taxaAparicao = % do peso normal nos tickets do sorteio: 100 (1×, +0%) a 500 (5×, +400%).
   private validateAnimals(animais: any) {
     if (animais === undefined) return;
     if (!Array.isArray(animais)) {
@@ -49,6 +51,15 @@ export class EventService {
       if (!isValidNumber(animal?.idAnimal) || !isValidNumber(animal?.taxaAparicao)) {
         throw new Error(
           "Cada animal do evento precisa de idAnimal e taxaAparicao numéricos.",
+        );
+      }
+      if (
+        animal.taxaAparicao < TAXA_APARICAO_MIN ||
+        animal.taxaAparicao > TAXA_APARICAO_MAX
+      ) {
+        throw new Error(
+          `A taxaAparicao de cada animal deve estar entre ${TAXA_APARICAO_MIN} ` +
+            `(sem aumento) e ${TAXA_APARICAO_MAX} (5× os tickets).`,
         );
       }
     }

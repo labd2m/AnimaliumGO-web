@@ -1,11 +1,81 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CaptureService } from "../../src/services/CaptureService";
-import { getVgiDelta } from "../../src/services/SpawnService";
+import { getVgiDelta } from "../../src/services/regrasAparicao";
 import { prismaMock } from "../mocks";
 import { addUser } from "../helpers";
 
 const service = new CaptureService();
 const capture = { idAnimal: 5, latitude: -20.75, longitude: -42.88 };
+
+// Por padrão o animal vale para qualquer horário: os testes de área não dependem do relógio
+beforeEach(() => {
+  prismaMock.animal.findUnique.mockResolvedValue({ habito: "Diurno/Noturno/Crepuscular" });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("CaptureService.createCapture (hábito x horário)", () => {
+  // Longitude 0: a hora solar é a própria hora UTC
+  const noPonto = { ...capture, longitude: 0 };
+
+  const capturarAs = async (horaUtc: string, habito: string) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`2026-11-24T${horaUtc}:00Z`));
+    addUser({ id: "u1" });
+    prismaMock.retanguloEnvolvente.count.mockResolvedValue(1);
+    prismaMock.animal.findUnique.mockResolvedValue({ habito });
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...noPonto, usuarioId: "u1" });
+    return service.createCapture("u1", noPonto);
+  };
+
+  it("diurno à noite → erro, sem gravar e sem XP", async () => {
+    await expect(capturarAs("22:00", "Diurno")).rejects.toThrow(
+      "Este animal não está ativo neste horário.",
+    );
+    expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
+    expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+  });
+
+  it("noturno de dia → erro", async () => {
+    await expect(capturarAs("12:00", "Noturno")).rejects.toThrow("não está ativo");
+  });
+
+  it("diurno de dia → aceito", async () => {
+    await expect(capturarAs("12:00", "Diurno")).resolves.toBeDefined();
+  });
+
+  it("tolerância: diurno às 17h10 (entardecer, mas era dia há 30 min) → aceito", async () => {
+    await expect(capturarAs("17:10", "Diurno")).resolves.toBeDefined();
+  });
+
+  it("fim da tolerância: diurno às 17h40 → erro", async () => {
+    await expect(capturarAs("17:40", "Diurno")).rejects.toThrow("não está ativo");
+  });
+
+  it("animal inexistente → erro, sem gravar", async () => {
+    addUser({ id: "u1" });
+    prismaMock.retanguloEnvolvente.count.mockResolvedValue(1);
+    prismaMock.animal.findUnique.mockResolvedValue(null);
+
+    await expect(service.createCapture("u1", capture)).rejects.toThrow("Animal não encontrado.");
+    expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
+  });
+
+  it("origem 'ovo' não checa o horário", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-24T22:00:00Z"));
+    addUser({ id: "u1" });
+    prismaMock.animal.findUnique.mockResolvedValue({ habito: "Diurno" });
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...noPonto, usuarioId: "u1" });
+
+    await service.createCapture("u1", { ...noPonto, origem: "ovo" });
+
+    expect(prismaMock.animal.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.animalUsuario.create).toHaveBeenCalled();
+  });
+});
 
 describe("CaptureService.createCapture (anti-spoofing)", () => {
   it("aceita ponto dentro de um retângulo do animal e concede +20 XP", async () => {
@@ -79,6 +149,48 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
     await expect(service.createCapture("", capture)).rejects.toThrow(
       "ID do usuário é obrigatório.",
     );
+  });
+});
+
+describe("CaptureService.createCapture (evento dinâmico)", () => {
+  it("espécie de evento ativo no ponto: aceita fora do habitat e fora do horário", async () => {
+    addUser({ id: "u1" });
+    prismaMock.eventoAnimal.count.mockResolvedValue(1);
+    prismaMock.animal.findUnique.mockResolvedValue({ habito: "Noturno" });
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
+
+    await expect(service.createCapture("u1", capture)).resolves.toBeDefined();
+    expect(prismaMock.retanguloEnvolvente.count).not.toHaveBeenCalled();
+    expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
+    expect(prismaMock.usuario.update).toHaveBeenCalled(); // XP normal de captura
+  });
+
+  it("consulta o evento pelo animal e ponto, com tolerância no fim", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-24T12:00:00Z"));
+    addUser({ id: "u1" });
+    prismaMock.eventoAnimal.count.mockResolvedValue(1);
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
+    await service.createCapture("u1", capture);
+
+    const where = prismaMock.eventoAnimal.count.mock.calls[0]![0].where;
+    expect(where.idAnimal).toBe(5);
+    expect(where.evento.dataInicio.lte).toEqual(new Date("2026-11-24T12:00:00Z"));
+    expect(where.evento.dataFim.gte).toEqual(new Date("2026-11-24T11:30:00Z"));
+  });
+
+  it("sem evento: continua exigindo a área de ocorrência", async () => {
+    addUser({ id: "u1" });
+    prismaMock.retanguloEnvolvente.count.mockResolvedValue(0);
+    prismaMock.reportVGI.count.mockResolvedValue(0);
+    await expect(service.createCapture("u1", capture)).rejects.toThrow("fora da área");
+  });
+
+  it("ovo não consulta evento", async () => {
+    addUser({ id: "u1" });
+    prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
+    await service.createCapture("u1", { ...capture, origem: "ovo" });
+    expect(prismaMock.eventoAnimal.count).not.toHaveBeenCalled();
   });
 });
 
