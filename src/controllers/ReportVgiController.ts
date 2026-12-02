@@ -55,6 +55,18 @@ export class ReportVgiController {
     }
   }
 
+  // Relatos aprovados (idReport, espécie e coordenadas) para o sorteio feito no app
+  async getAprovados(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const relatos = await reportVgiService.getApprovedSummary();
+      res.status(200).json(relatos);
+    } catch (error: any) {
+      res
+        .status(500)
+        .json({ error: "Erro ao buscar relatos aprovados.", details: error.message });
+    }
+  }
+
   async getMine(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const reports = await reportVgiService.getMyReports(req.userId as string);

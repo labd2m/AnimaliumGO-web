@@ -28,10 +28,11 @@ export class ReportVgiService {
       throw new Error("A foto do animal é obrigatória para o reporte VGI.");
     }
 
-    // Valida antes do upload (não deixa foto órfã no bucket). 422 = o app descarta o relato
-    // da fila offline em vez de reenviá-lo para sempre.
-    if (!(await this.repository.animalExists(data.idAnimalSugerido))) {
-      throw new ReportVgiError("Espécie não encontrada.", 422);
+    // Só espécies que o jogador já obteve (a busca do app mostra só essas). Valida antes do
+    // upload (não deixa foto órfã no bucket). 422 = o app descarta o relato da fila offline
+    // em vez de reenviá-lo para sempre.
+    if (!(await this.repository.userHasCaptured(userId, data.idAnimalSugerido))) {
+      throw new ReportVgiError("Você ainda não obteve esta espécie.", 422);
     }
 
     const fotoUrl = await this.uploadService.uploadImage(file, "vgi-fotos");
@@ -50,6 +51,10 @@ export class ReportVgiService {
 
   async getAllReports() {
     return this.repository.findAll();
+  }
+
+  async getApprovedSummary() {
+    return this.repository.findAprovadosResumo();
   }
 
   async getMyReports(userId: string) {

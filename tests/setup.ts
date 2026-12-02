@@ -20,7 +20,7 @@ vi.mock("../src/utils/imagem", () => ({
 
 beforeEach(() => {
   resetMocks();
-  // Silencia os logs do SpawnService
+  // Silencia os console.log dos serviços durante os testes
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
 

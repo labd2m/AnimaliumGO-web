@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../src/app";
 import { fakeDb, prismaMock, supabaseMock } from "../mocks";
@@ -27,9 +27,9 @@ describe("POST /api/vgi", () => {
     expect(res.status).toBe(400);
   });
 
-  it("espécie inexistente → 422 (o app descarta o relato da fila)", async () => {
+  it("espécie que o usuário não obteve → 422 (o app descarta o relato da fila)", async () => {
     const { auth } = loginAs();
-    prismaMock.animal.findUnique.mockResolvedValue(null);
+    prismaMock.animalUsuario.count.mockResolvedValue(0);
 
     const res = await request(app)
       .post("/api/vgi")
@@ -43,7 +43,7 @@ describe("POST /api/vgi", () => {
 
   it("imagem válida → 201 como Pendente", async () => {
     const { auth } = loginAs({ id: "u1" });
-    prismaMock.animal.findUnique.mockResolvedValue({ idAnimal: 2 });
+    prismaMock.animalUsuario.count.mockResolvedValue(1);
     prismaMock.reportVGI.create.mockResolvedValue({ idReport: 1, status: "Pendente" });
 
     const res = await request(app)
@@ -109,41 +109,29 @@ describe("GET /api/vgi/me", () => {
   });
 });
 
-describe("GET /api/spawn/animais", () => {
-  const spawn = (query: Record<string, unknown>) => {
+describe("GET /api/vgi/aprovados", () => {
+  it("sem token → 401", async () => {
+    const res = await request(app).get("/api/vgi/aprovados");
+    expect(res.status).toBe(401);
+  });
+
+  it("devolve só os aprovados, sem foto e sem autor (dados do sorteio do app)", async () => {
     const { auth } = loginAs();
-    prismaMock.animal.findMany.mockResolvedValue([]);
-    prismaMock.reportVGI.findMany.mockResolvedValue([]);
-    return request(app).get("/api/spawn/animais").set(auth).query(query);
-  };
+    const resumo = [{ idReport: 12, idAnimalSugerido: 2, latitude: -20.7, longitude: -42.8 }];
+    prismaMock.reportVGI.findMany.mockResolvedValue(resumo);
 
-  it.each([
-    ["sem latitude", { longitude: -42 }],
-    ["latitude > 90", { latitude: 91, longitude: -42 }],
-    ["longitude > 180", { latitude: -20, longitude: 181 }],
-    ["quantidade 0", { latitude: -20, longitude: -42, quantidade: 0 }],
-    ["quantidade 11", { latitude: -20, longitude: -42, quantidade: 11 }],
-  ])("%s → 400", async (_label, query) => {
-    const res = await spawn(query);
-    expect(res.status).toBe(400);
-  });
+    const res = await request(app).get("/api/vgi/aprovados").set(auth);
 
-  it("ignora hora manual quando a flag está desligada", async () => {
-    vi.stubEnv("SPAWN_PERMITIR_HORA_MANUAL", "");
-    const res = await spawn({ latitude: -20, longitude: -42, hora: 99 });
     expect(res.status).toBe(200);
-  });
-
-  it.each([24, -1])("com a flag ligada, hora %i → 400", async (hora) => {
-    vi.stubEnv("SPAWN_PERMITIR_HORA_MANUAL", "true");
-    const res = await spawn({ latitude: -20, longitude: -42, hora });
-    expect(res.status).toBe(400);
-  });
-
-  it("requisição válida → 200 com array", async () => {
-    const res = await spawn({ latitude: -20, longitude: -42, quantidade: 3 });
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body).toEqual(resumo);
+    const consulta = prismaMock.reportVGI.findMany.mock.calls[0]![0];
+    expect(consulta.where).toEqual({ status: "Aprovado" });
+    expect(consulta.select).toEqual({
+      idReport: true,
+      idAnimalSugerido: true,
+      latitude: true,
+      longitude: true,
+    });
   });
 });
 

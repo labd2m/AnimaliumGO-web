@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assertRequiredFields, toRectangles } from "../../src/utils/validation";
-import { getVgiDelta } from "../../src/services/SpawnService";
+import { getVgiDelta } from "../../src/services/regrasAparicao";
 
 describe("assertRequiredFields", () => {
   it("não lança erro quando todos os campos estão preenchidos", () => {

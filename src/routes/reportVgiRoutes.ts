@@ -21,6 +21,12 @@ reportVgiRoutes.get(
 );
 
 reportVgiRoutes.get(
+  "/aprovados",
+  authMiddleware,
+  reportVgiController.getAprovados.bind(reportVgiController),
+);
+
+reportVgiRoutes.get(
   "/me",
   authMiddleware,
   reportVgiController.getMine.bind(reportVgiController),

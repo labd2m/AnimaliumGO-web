@@ -19,6 +19,14 @@ export class ReportVgiRepository {
     });
   }
 
+  // Relatos aprovados, só com o necessário para o sorteio do app (sem foto e sem autor)
+  async findAprovadosResumo() {
+    return prisma.reportVGI.findMany({
+      where: { status: "Aprovado" },
+      select: { idReport: true, idAnimalSugerido: true, latitude: true, longitude: true },
+    });
+  }
+
   async findByUsuario(usuarioId: string): Promise<ReportVGI[]> {
     return prisma.reportVGI.findMany({
       where: { usuarioId },
@@ -42,11 +50,11 @@ export class ReportVgiRepository {
     return count === 1;
   }
 
-  async animalExists(idAnimal: number): Promise<boolean> {
-    const animal = await prisma.animal.findUnique({
-      where: { idAnimal },
-      select: { idAnimal: true },
+  // O usuário já obteve esta espécie (captura ou ovo)? Capturada implica cadastrada (FK com cascade).
+  async userHasCaptured(usuarioId: string, idAnimal: number): Promise<boolean> {
+    const total = await prisma.animalUsuario.count({
+      where: { usuarioId, idAnimal },
     });
-    return animal != null;
+    return total > 0;
   }
 }

@@ -8,7 +8,6 @@ import { animalRoutes } from "./routes/animalRoutes";
 import { reportVgiRoutes } from "./routes/reportVgiRoutes";
 import { presetRoutes } from "./routes/presetRoutes";
 import { captureRoutes } from "./routes/captureRoutes";
-import { spawnRoutes } from "./routes/spawnRoutes";
 
 dotenv.config();
 
@@ -53,4 +52,3 @@ app.use("/api/animais", animalRoutes);
 app.use("/api/vgi", reportVgiRoutes);
 app.use("/api/presets", presetRoutes);
 app.use("/api/capturas", captureRoutes);
-app.use("/api/spawn", spawnRoutes);
