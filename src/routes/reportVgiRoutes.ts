@@ -14,9 +14,12 @@ reportVgiRoutes.post(
   reportVgiController.create.bind(reportVgiController),
 );
 
+// Todos os relatos (foto, coordenadas e autor): só para a página de validação do Administrador.
+// O jogador usa /me (os próprios) e o app usa /aprovados (resumo para o sorteio).
 reportVgiRoutes.get(
   "/",
   authMiddleware,
+  adminMiddleware,
   reportVgiController.getAll.bind(reportVgiController),
 );
 

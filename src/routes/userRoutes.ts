@@ -1,11 +1,18 @@
 import { Router } from "express";
 import { UserController } from "../controllers/UserController";
 import { authMiddleware } from "../middlewares/authMiddleware";
+import { adminMiddleware } from "../middlewares/adminMiddleware";
 
 export const userRoutes = Router();
 const userController = new UserController();
 
-userRoutes.get("/", authMiddleware, userController.getAll.bind(userController));
+// Lista todos os usuários (com nível, XP e permissão): só Administrador.
+userRoutes.get(
+  "/",
+  authMiddleware,
+  adminMiddleware,
+  userController.getAll.bind(userController),
+);
 
 userRoutes.get(
   "/me",

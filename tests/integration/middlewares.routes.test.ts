@@ -4,8 +4,10 @@ import { app } from "../../src/app";
 import { prismaMock, storageBucket, supabaseMock } from "../mocks";
 import { loginAs, loginAsAdmin } from "../helpers";
 
-// Todas as rotas de escrita restritas a administradores
-const ADMIN_ROUTES: [method: "post" | "put" | "delete" | "patch", path: string][] = [
+// Rotas restritas a administradores: todas as de escrita e as listagens de relatos e usuários
+const ADMIN_ROUTES: [method: "get" | "post" | "put" | "delete" | "patch", path: string][] = [
+  ["get", "/api/vgi"],
+  ["get", "/api/usuarios"],
   ["post", "/api/animais"],
   ["post", "/api/animais/import"],
   ["put", "/api/animais/1"],
