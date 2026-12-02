@@ -22,6 +22,8 @@ export const prismaMock = {
   eventoAnimal: model(),
   presetHabitat: model(),
   ovo: model(),
+  // Transação em lote: o mock só executa as operações em sequência
+  $transaction: vi.fn(),
 };
 
 export const storageBucket = {
@@ -59,7 +61,9 @@ export function resetMocks() {
   fakeDb.users.clear();
   fakeDb.tokens.clear();
 
-  // Padrão: nenhum evento ativo (spawn e captura seguem a regra normal)
+  prismaMock.$transaction.mockImplementation(async (ops: Promise<unknown>[]) => Promise.all(ops));
+
+  // Padrão: nenhum evento ativo (a captura segue a regra normal)
   prismaMock.eventoAnimal.findMany.mockResolvedValue([]);
   prismaMock.eventoAnimal.count.mockResolvedValue(0);
 

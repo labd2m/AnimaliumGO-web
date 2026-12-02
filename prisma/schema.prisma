@@ -155,27 +155,23 @@ model EventoAnimal {
   @@id([idEvento, idAnimal])
 }
 
-model TipoOvo {
-  idTipoOvo      String @id
-  foto           Int    
-  fotoIncubadora Int    
-  quilometragem  Float
-  cor            String
 
-  ovos Ovo[]
-}
-
+// Ovo do jogador. Todos os ovos são iguais (a cor é só estética): chocam com a mesma
+// distância e sorteiam do mesmo grupo de espécies. A espécie (idAnimal) só é definida
+// quando o ovo choca, no servidor (OvoService).
 model Ovo {
-  idOvo        Int     @id @default(autoincrement())
-  idAnimal     Int
-  idTipoOvo    String
-  usuarioId    String  
-  incubado     Boolean
-  chocado      Boolean
-  exibido      Boolean
-  kmAndado     Float
+  idOvo      Int       @id @default(autoincrement())
+  usuarioId  String
+  cor        String
+  incubado   Boolean   @default(false)
+  kmAndado   Float     @default(0)
+  chocado    Boolean   @default(false)
+  idAnimal   Int?
+  dtObtido   DateTime  @default(now())
+  dtChocado  DateTime?
 
-  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
-  tipoOvo TipoOvo @relation(fields: [idTipoOvo], references: [idTipoOvo])
-  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  animal  Animal? @relation(fields: [idAnimal], references: [idAnimal], onDelete: SetNull)
+
+  @@index([usuarioId, chocado])
 }
