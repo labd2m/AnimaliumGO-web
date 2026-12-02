@@ -42,6 +42,12 @@ export class CaptureRepository {
     return total > 0;
   }
 
+  // O usuário já tem a espécie no Diário? (usado para validar trocas)
+  async usuarioTemEspecie(usuarioId: string, idAnimal: number): Promise<boolean> {
+    const total = await prisma.animalUsuario.count({ where: { usuarioId, idAnimal } });
+    return total > 0;
+  }
+
   async create(data: any): Promise<AnimalUsuario> {
     return prisma.animalUsuario.create({
       data,

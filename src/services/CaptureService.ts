@@ -19,15 +19,26 @@ export class CaptureService {
   async createCapture(userId: string, data: any) {
     if (!userId) throw new Error("ID do usuário é obrigatório.");
 
-    // Ovo: REGRA TEMPORÁRIA "qualquer animal pode sair do ovo" — a área de ocorrência
-    // não se aplica, e o XP de chocar já vem da ação "choca" (PATCH /usuarios/me/progresso).
-    const doOvo = data.origem === "ovo";
+    // Troca por Bluetooth: a espécie vem de outro jogador, então área e horário não se
+    // aplicam e não há XP. Só vale se o parceiro for outro usuário e já tiver a espécie;
+    // sem isso, qualquer cliente poderia "receber por troca" qualquer espécie.
+    const daTroca = data.origem === "troca";
+    if (daTroca) {
+      const parceiro = data.idUsuarioParceiro;
+      if (!parceiro || parceiro === userId) {
+        throw new Error("Troca inválida: informe outro jogador como parceiro.");
+      }
+      const parceiroTem = await this.repository.usuarioTemEspecie(parceiro, data.idAnimal);
+      if (!parceiroTem) {
+        throw new Error("Troca inválida: o parceiro não possui esta espécie.");
+      }
+    }
 
     // Evento dinâmico libera local e horário das espécies dele (mesma regra do spawn).
     // Tolerância no fim do evento: quem viu o animal pouco antes do encerramento ainda captura.
     const agora = new Date();
     const doEvento =
-      !doOvo &&
+      !daTroca &&
       (await this.repository.isAnimalEmEventoAtivoNoPonto(
         data.idAnimal,
         data.latitude,
@@ -36,7 +47,7 @@ export class CaptureService {
         new Date(agora.getTime() - TOLERANCIA_CAPTURA_MINUTOS * 60 * 1000),
       ));
 
-    if (!doOvo && !doEvento) {
+    if (!daTroca && !doEvento) {
       const { dLat, dLng } = getVgiDelta(data.latitude);
       const isValidLocation = await this.repository.isWithinAnimalArea(
         data.idAnimal,
@@ -69,7 +80,7 @@ export class CaptureService {
     };
 
     const capture = await this.repository.create(captureData);
-    if (doOvo) return capture;
+    if (daTroca) return capture;
 
     const user = await this.userService.grantXp(userId, XP_BY_ACTION.captura);
 

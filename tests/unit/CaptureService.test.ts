@@ -63,14 +63,15 @@ describe("CaptureService.createCapture (hábito x horário)", () => {
     expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
   });
 
-  it("origem 'ovo' não checa o horário", async () => {
+  it("origem 'troca' não checa o horário", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-24T22:00:00Z"));
     addUser({ id: "u1" });
     prismaMock.animal.findUnique.mockResolvedValue({ habito: "Diurno" });
+    prismaMock.animalUsuario.count.mockResolvedValue(1); // o parceiro tem a espécie
     prismaMock.animalUsuario.create.mockResolvedValue({ ...noPonto, usuarioId: "u1" });
 
-    await service.createCapture("u1", { ...noPonto, origem: "ovo" });
+    await service.createCapture("u1", { ...noPonto, origem: "troca", idUsuarioParceiro: "u2" });
 
     expect(prismaMock.animal.findUnique).not.toHaveBeenCalled();
     expect(prismaMock.animalUsuario.create).toHaveBeenCalled();
@@ -131,18 +132,48 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
     expect(prismaMock.usuario.update).not.toHaveBeenCalled();
   });
 
-  it("origem 'ovo': grava sem checar a área e sem XP de captura", async () => {
+  it("origem 'troca': grava sem checar a área e sem XP", async () => {
     addUser({ id: "u1" });
+    prismaMock.animalUsuario.count.mockResolvedValue(1);
     prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
 
-    const result: any = await service.createCapture("u1", { ...capture, origem: "ovo" });
+    const result: any = await service.createCapture("u1", {
+      ...capture,
+      origem: "troca",
+      idUsuarioParceiro: "u2",
+    });
 
+    expect(prismaMock.animalUsuario.count).toHaveBeenCalledWith({
+      where: { usuarioId: "u2", idAnimal: capture.idAnimal },
+    });
     expect(prismaMock.retanguloEnvolvente.count).not.toHaveBeenCalled();
     expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
     expect(prismaMock.usuario.update).not.toHaveBeenCalled();
     expect(result.progresso).toBeUndefined();
-    // "origem" não é coluna do banco
-    expect(prismaMock.animalUsuario.create.mock.calls[0]![0].data.origem).toBeUndefined();
+    // "origem" e o parceiro não são colunas do banco
+    const gravado = prismaMock.animalUsuario.create.mock.calls[0]![0].data;
+    expect(gravado.origem).toBeUndefined();
+    expect(gravado.idUsuarioParceiro).toBeUndefined();
+  });
+
+  it("troca recusada quando o parceiro não tem a espécie", async () => {
+    addUser({ id: "u1" });
+    prismaMock.animalUsuario.count.mockResolvedValue(0);
+
+    await expect(
+      service.createCapture("u1", { ...capture, origem: "troca", idUsuarioParceiro: "u2" }),
+    ).rejects.toThrow("o parceiro não possui esta espécie");
+    expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, "u1"])("troca recusada com parceiro %j (ausente ou o próprio jogador)", async (parceiro) => {
+    addUser({ id: "u1" });
+    prismaMock.animalUsuario.count.mockResolvedValue(1);
+
+    await expect(
+      service.createCapture("u1", { ...capture, origem: "troca", idUsuarioParceiro: parceiro }),
+    ).rejects.toThrow("informe outro jogador");
+    expect(prismaMock.animalUsuario.create).not.toHaveBeenCalled();
   });
 
   it("exige o id do usuário", async () => {
@@ -186,10 +217,11 @@ describe("CaptureService.createCapture (evento dinâmico)", () => {
     await expect(service.createCapture("u1", capture)).rejects.toThrow("fora da área");
   });
 
-  it("ovo não consulta evento", async () => {
+  it("troca não consulta evento", async () => {
     addUser({ id: "u1" });
+    prismaMock.animalUsuario.count.mockResolvedValue(1);
     prismaMock.animalUsuario.create.mockResolvedValue({ ...capture, usuarioId: "u1" });
-    await service.createCapture("u1", { ...capture, origem: "ovo" });
+    await service.createCapture("u1", { ...capture, origem: "troca", idUsuarioParceiro: "u2" });
     expect(prismaMock.eventoAnimal.count).not.toHaveBeenCalled();
   });
 });
