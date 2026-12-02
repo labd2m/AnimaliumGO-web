@@ -19,8 +19,8 @@ describe("ReportVgiService.createReport", () => {
     expect(storageBucket.upload).not.toHaveBeenCalled();
   });
 
-  it("espécie inexistente → 422, sem upload e sem gravar", async () => {
-    prismaMock.animal.findUnique.mockResolvedValue(null);
+  it("espécie que o usuário não obteve → 422, sem upload e sem gravar", async () => {
+    prismaMock.animalUsuario.count.mockResolvedValue(0);
 
     const erro = await service
       .createReport("u1", { idAnimalSugerido: 999, latitude: 1, longitude: 1 }, file)
@@ -28,12 +28,15 @@ describe("ReportVgiService.createReport", () => {
 
     expect(erro).toBeInstanceOf(ReportVgiError);
     expect(erro.status).toBe(422);
+    expect(prismaMock.animalUsuario.count).toHaveBeenCalledWith({
+      where: { usuarioId: "u1", idAnimal: 999 },
+    });
     expect(storageBucket.upload).not.toHaveBeenCalled();
     expect(prismaMock.reportVGI.create).not.toHaveBeenCalled();
   });
 
   it("grava o relato como Pendente com a URL da foto", async () => {
-    prismaMock.animal.findUnique.mockResolvedValue({ idAnimal: 2 });
+    prismaMock.animalUsuario.count.mockResolvedValue(1);
     prismaMock.reportVGI.create.mockResolvedValue({ idReport: 1 });
     await service.createReport(
       "u1",
