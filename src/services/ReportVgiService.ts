@@ -76,8 +76,12 @@ export class ReportVgiService {
     const changed = await this.repository.updateStatusIfPending(idReport, status);
     if (!changed) throw new ReportVgiError("Relato já validado.", 409);
 
+    // Aprovado dá XP ao autor; rejeitado tira a mesma quantidade (pode baixar o nível).
+    // Como o status só sai de "Pendente" uma vez, ganho ou perda acontecem uma única vez.
     if (status === "Aprovado") {
       await this.userService.grantXp(report.usuarioId, XP_BY_ACTION.vgiAprovado);
+    } else {
+      await this.userService.removeXp(report.usuarioId, XP_BY_ACTION.vgiRejeitado);
     }
 
     return { ...report, status };

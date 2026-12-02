@@ -7,10 +7,13 @@ export const XP_BY_ACTION = {
   pokestop: 50,
   choca: 100,
   vgiAprovado: 200,
+  // Perda: um relato rejeitado tira a mesma quantidade que um aprovado daria
+  vgiRejeitado: 200,
 } as const;
 
-// Únicas ações que o cliente pode informar na rota de progresso.
-export const CLIENT_ACTIONS = ["pokestop", "choca"] as const;
+// Únicas ações que o cliente pode informar na rota de progresso. O XP de chocar um ovo
+// é dado pelo próprio servidor quando o ovo choca (OvoService).
+export const CLIENT_ACTIONS = ["pokestop"] as const;
 type ClientAction = (typeof CLIENT_ACTIONS)[number];
 
 const MAX_LEVEL = 40;
@@ -69,6 +72,27 @@ export class UserService {
       nivel = MAX_LEVEL;
       xp = Math.min(xp, MAX_LEVEL * 1000);
     }
+
+    return this.repository.update(id, { xp, nivel });
+  }
+
+  // Tira XP e desce de nível quando necessário: inverso exato do grantXp.
+  // O xp guardado é o progresso dentro do nível atual (o nível n precisa de n * 1000), então
+  // ao ficar negativo o usuário volta um nível e recupera o total daquele nível.
+  // Piso: nível 1 com 0 XP (não existe nível abaixo do inicial nem XP negativo).
+  // Ex.: nível 10 com 100 XP perdendo 200 -> nível 9 com 8900 XP.
+  async removeXp(id: string, xpPerdido: number) {
+    const user = await this.repository.findById(id);
+    if (!user) throw new Error("Usuário não encontrado.");
+
+    let xp = user.xp - xpPerdido;
+    let nivel = user.nivel;
+
+    while (xp < 0 && nivel > 1) {
+      nivel--;
+      xp += nivel * 1000;
+    }
+    if (xp < 0) xp = 0;
 
     return this.repository.update(id, { xp, nivel });
   }

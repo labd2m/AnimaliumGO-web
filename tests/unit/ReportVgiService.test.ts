@@ -102,13 +102,25 @@ describe("ReportVgiService.validateReport", () => {
     },
   );
 
-  it("rejeitar não concede XP", async () => {
-    addUser({ id: "autor" });
+  it("rejeitar tira 200 XP do autor", async () => {
+    addUser({ id: "autor", xp: 500, nivel: 2 });
     prismaMock.reportVGI.findUnique.mockResolvedValue(report("Pendente"));
     prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 1 });
 
     await service.validateReport(1, "Rejeitado");
-    expect(prismaMock.usuario.update).not.toHaveBeenCalled();
+    expect(prismaMock.usuario.update).toHaveBeenCalledWith({
+      where: { id: "autor" },
+      data: { xp: 300, nivel: 2 },
+    });
+  });
+
+  it("rejeitar pode baixar o nível do autor", async () => {
+    addUser({ id: "autor", xp: 100, nivel: 10 });
+    prismaMock.reportVGI.findUnique.mockResolvedValue(report("Pendente"));
+    prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.validateReport(1, "Rejeitado");
+    expect(prismaMock.usuario.update.mock.calls[0]![0].data).toEqual({ xp: 8900, nivel: 9 });
   });
 
   it("rejeita status inválido", async () => {

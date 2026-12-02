@@ -41,16 +41,14 @@ describe("UserService.grantXp", () => {
 });
 
 describe("UserService.updateProgress", () => {
-  it.each([
-    ["pokestop", 50],
-    ["choca", 100],
-  ])("ação %s concede %i de XP", async (acao, xp) => {
+  it.each([["pokestop", 50]])("ação %s concede %i de XP", async (acao, xp) => {
     addUser({ id: "u1" });
     const user = await service.updateProgress("u1", acao);
     expect(user.xp).toBe(xp);
   });
 
-  it.each(["captura", "vgiAprovado", "evolui", "hack", undefined])(
+  // "choca" saiu: o XP de chocar é dado pelo servidor quando o ovo choca (OvoService)
+  it.each(["captura", "choca", "vgiAprovado", "evolui", "hack", undefined])(
     "rejeita a ação %j sem alterar o usuário",
     async (acao) => {
       addUser({ id: "u1" });
@@ -60,6 +58,37 @@ describe("UserService.updateProgress", () => {
       expect(prismaMock.usuario.update).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("UserService.removeXp", () => {
+  const perde = async (inicial: { xp: number; nivel: number }, valor: number) => {
+    addUser({ id: "u1", ...inicial });
+    await service.removeXp("u1", valor);
+    return prismaMock.usuario.update.mock.calls[0]![0].data;
+  };
+
+  it("tira XP sem descer de nível", async () => {
+    expect(await perde({ xp: 500, nivel: 2 }, 200)).toEqual({ xp: 300, nivel: 2 });
+  });
+
+  it("desce um nível e recupera o total do nível anterior (10/100 - 200 → 9/8900)", async () => {
+    expect(await perde({ xp: 100, nivel: 10 }, 200)).toEqual({ xp: 8900, nivel: 9 });
+  });
+
+  it("desce vários níveis de uma vez", async () => {
+    // nível 3 com 0 XP perdendo 2500: volta 2000 do nível 2 e 1000 do nível 1 -> 1/500
+    expect(await perde({ xp: 0, nivel: 3 }, 2500)).toEqual({ xp: 500, nivel: 1 });
+  });
+
+  it("nunca passa do piso: nível 1 com 0 XP", async () => {
+    expect(await perde({ xp: 150, nivel: 1 }, 200)).toEqual({ xp: 0, nivel: 1 });
+    prismaMock.usuario.update.mockClear();
+    expect(await perde({ xp: 0, nivel: 1 }, 200)).toEqual({ xp: 0, nivel: 1 });
+  });
+
+  it("lança erro para usuário inexistente", async () => {
+    await expect(service.removeXp("nao-existe", 200)).rejects.toThrow("Usuário não encontrado.");
+  });
 });
 
 describe("UserService.updateUser", () => {
