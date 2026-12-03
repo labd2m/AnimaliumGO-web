@@ -9,6 +9,7 @@ import { reportVgiRoutes } from "./routes/reportVgiRoutes";
 import { presetRoutes } from "./routes/presetRoutes";
 import { captureRoutes } from "./routes/captureRoutes";
 import { ovoRoutes } from "./routes/ovoRoutes";
+import { rotaRoutes } from "./routes/rotaRoutes";
 
 dotenv.config();
 
@@ -54,3 +55,4 @@ app.use("/api/vgi", reportVgiRoutes);
 app.use("/api/presets", presetRoutes);
 app.use("/api/capturas", captureRoutes);
 app.use("/api/ovos", ovoRoutes);
+app.use("/api/rotas", rotaRoutes);
