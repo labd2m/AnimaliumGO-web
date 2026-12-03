@@ -50,14 +50,14 @@ describe("EventService.createEvent", () => {
     expect(prismaMock.evento.create).not.toHaveBeenCalled();
   });
 
-  it.each([99, 0, 501, 50])("rejeita taxaAparicao fora de 100–500: %i", async (taxa) => {
+  it.each([99, 0, 10001, 50])("rejeita taxaAparicao fora de 100–10000: %i", async (taxa) => {
     await expect(
       service.createEvent({ ...validEvent(), animais: [{ idAnimal: 1, taxaAparicao: taxa }] }),
     ).rejects.toThrow("deve estar entre 100");
     expect(prismaMock.evento.create).not.toHaveBeenCalled();
   });
 
-  it.each([100, 500])("aceita os limites da taxaAparicao: %i", async (taxa) => {
+  it.each([100, 10000])("aceita os limites da taxaAparicao: %i", async (taxa) => {
     prismaMock.evento.create.mockResolvedValue({ idEvento: 1 });
     await expect(
       service.createEvent({ ...validEvent(), animais: [{ idAnimal: 1, taxaAparicao: taxa }] }),

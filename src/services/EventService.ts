@@ -41,7 +41,7 @@ export class EventService {
   }
 
   // Cada animal do evento precisa de idAnimal e taxaAparicao numéricos (obrigatórios no EventoAnimal).
-  // taxaAparicao = % do peso normal nos tickets do sorteio: 100 (1×, +0%) a 500 (5×, +400%).
+  // taxaAparicao = % do peso normal nos tickets do sorteio: 100 (1×, sem aumento) a 10000 (100×).
   private validateAnimals(animais: any) {
     if (animais === undefined) return;
     if (!Array.isArray(animais)) {
@@ -59,7 +59,7 @@ export class EventService {
       ) {
         throw new Error(
           `A taxaAparicao de cada animal deve estar entre ${TAXA_APARICAO_MIN} ` +
-            `(sem aumento) e ${TAXA_APARICAO_MAX} (5× os tickets).`,
+            `(sem aumento) e ${TAXA_APARICAO_MAX} (100× os tickets).`,
         );
       }
     }

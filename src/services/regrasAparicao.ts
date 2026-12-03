@@ -60,7 +60,7 @@ export const habitosPermitidosNaCaptura = (lng: number, agora: Date): Habito[] =
 };
 
 // Taxa de aparição de uma espécie no evento, gravada como percentual do peso normal:
-// 100 = 1× (+0%), 500 = 5× (+400%). O painel web (frontend/src/shared/lib/taxaAparicao.ts)
+// 100 = 1× (sem aumento) até 10000 = 100×. O painel web (frontend/src/shared/lib/taxaAparicao.ts)
 // e o app (SorteioDeAparicoes.java) usam os mesmos limites.
 export const TAXA_APARICAO_MIN = 100;
-export const TAXA_APARICAO_MAX = 500;
+export const TAXA_APARICAO_MAX = 10000;
