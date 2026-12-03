@@ -24,13 +24,7 @@ export const ANIMAL_REQUIRED_FIELDS = [
   "pesoMedio",
 ] as const;
 
-const ANIMAL_OPTIONAL_FIELDS = [
-  "periculosidade",
-  "fonte",
-  "origem",
-  "mapa",
-  "idAnimalBase",
-];
+const ANIMAL_OPTIONAL_FIELDS = ["periculosidade"];
 const ANIMAL_FIELDS = [...ANIMAL_REQUIRED_FIELDS, ...ANIMAL_OPTIONAL_FIELDS];
 
 // Cabeçalho da coluna com a imagem oficial do animal (normalizado; o link fica no hiperlink da célula).

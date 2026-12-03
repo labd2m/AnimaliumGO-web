@@ -20,7 +20,6 @@ model Usuario {
   sexo        String
   foto        String?
   dtCadastro  DateTime @default(now())
-  temSessao   Boolean  @default(false)
   nivel       Int      @default(1)
   xp          Int      @default(0)
   isAdmin     Boolean  @default(false)
@@ -38,9 +37,6 @@ model Animal {
   nomePopular    String
   nomeCientifico String
   foto           String   
-  fonte          String?
-  origem         String?
-  mapa           String?
   habitat        String
   periculosidade String?
   statusIUCN     String
@@ -49,9 +45,9 @@ model Animal {
   tamanhoMedio   String
   pesoMedio      String
 
-  idAnimalBase   Int?
-  animalBase     Animal?  @relation("Evolucao", fields: [idAnimalBase], references: [idAnimal], onDelete: SetNull)
-  evolucoes      Animal[] @relation("Evolucao")
+  // Espécie mais avistada em dias de chuva: ganha bilhetes extras no sorteio quando chove.
+  // Gerado com auxílio de IA, fora da planilha dos colaboradores (não validado por eles).
+  favorecidoPelaChuva Boolean @default(false)
 
   capturas         AnimalUsuario[]
   reportsSugeridos ReportVGI[]
@@ -98,7 +94,8 @@ model AnimalUsuario {
   dtCaptura     DateTime
   latitude      Float
   longitude     Float
-  estaBloqueado Boolean  @default(false)
+  // Como a espécie entrou no Diário: "catalogacao" (no mapa), "ovo" (chocou) ou "troca"
+  origem        String   @default("catalogacao")
 
   usuario Usuario @relation(fields: [usuarioId], references: [id])
   animal  Animal  @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)

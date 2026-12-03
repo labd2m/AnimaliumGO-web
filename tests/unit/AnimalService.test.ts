@@ -64,7 +64,9 @@ describe("AnimalService.createAnimal", () => {
     expect(data.idAnimal).toBeUndefined();
     expect(data.capturas).toBeUndefined();
     expect(data.campoInventado).toBeUndefined();
-    expect(data).toMatchObject({ fonte: "ICMBio", origem: "Nativa" });
+    expect(data.fonte).toBeUndefined();
+    expect(data.origem).toBeUndefined();
+    expect(data).toMatchObject({ periculosidade: "Alta" });
   });
 
   it("aceita animal sem periculosidade (campo opcional)", async () => {
