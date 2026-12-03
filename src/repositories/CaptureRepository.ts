@@ -63,6 +63,25 @@ export class CaptureRepository {
     });
   }
 
+  // Cada registro do Diário com o ponto, a data e a origem (Mapa do Diário no app).
+  // Só os campos da espécie que o marcador usa, sem retângulos nem textos longos.
+  async findRegistrosDoUsuario(usuarioId: string) {
+    return prisma.animalUsuario.findMany({
+      where: { usuarioId },
+      select: {
+        idAnimal: true,
+        latitude: true,
+        longitude: true,
+        dtCaptura: true,
+        origem: true,
+        animal: {
+          select: { idAnimal: true, nomePopular: true, nomeCientifico: true, foto: true },
+        },
+      },
+      orderBy: { dtCaptura: "desc" },
+    });
+  }
+
   async findCapturedAnimalsByUser(usuarioId: string): Promise<Animal[]> {
     return prisma.animal.findMany({
       where: { capturas: { some: { usuarioId } } },

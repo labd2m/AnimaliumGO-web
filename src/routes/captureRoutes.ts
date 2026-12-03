@@ -11,6 +11,13 @@ captureRoutes.post(
   captureController.create.bind(captureController),
 );
 
+// Mapa do Diário: pontos, datas e origem dos registros do jogador
+captureRoutes.get(
+  "/me/registros",
+  authMiddleware,
+  captureController.getMyRecords.bind(captureController),
+);
+
 captureRoutes.get(
   "/me",
   authMiddleware,

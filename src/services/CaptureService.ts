@@ -77,6 +77,7 @@ export class CaptureService {
       latitude: data.latitude,
       longitude: data.longitude,
       dtCaptura: new Date(),
+      origem: daTroca ? "troca" : "catalogacao",
     };
 
     const capture = await this.repository.create(captureData);
@@ -90,5 +91,11 @@ export class CaptureService {
   async getMyCapturedAnimals(userId: string) {
     if (!userId) throw new Error("ID do usuário é obrigatório.");
     return this.repository.findCapturedAnimalsByUser(userId);
+  }
+
+  // Mapa do Diário no app: onde e quando cada espécie foi obtida, e por qual origem
+  async getMeusRegistros(userId: string) {
+    if (!userId) throw new Error("ID do usuário é obrigatório.");
+    return this.repository.findRegistrosDoUsuario(userId);
   }
 }

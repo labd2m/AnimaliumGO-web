@@ -131,6 +131,27 @@ describe("GET /api/capturas/me", () => {
   });
 });
 
+describe("GET /api/capturas/me/registros", () => {
+  it("retorna só os registros do usuário do token, com ponto, data e origem", async () => {
+    const { auth } = loginAs({ id: "u1" });
+    prismaMock.animalUsuario.findMany.mockResolvedValue([
+      { idAnimal: 5, latitude: -20.75, longitude: -42.88, dtCaptura: new Date("2026-11-20T12:00:00Z"), origem: "ovo", animal: { idAnimal: 5, nomePopular: "Tucano" } },
+    ]);
+
+    const res = await request(app).get("/api/capturas/me/registros").set(auth);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+    expect(res.body[0]).toMatchObject({ idAnimal: 5, origem: "ovo", dtCaptura: "2026-11-20T12:00:00.000Z" });
+    expect(prismaMock.animalUsuario.findMany.mock.calls[0]![0].where).toEqual({ usuarioId: "u1" });
+  });
+
+  it("sem token → 401", async () => {
+    const res = await request(app).get("/api/capturas/me/registros");
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("PATCH /api/usuarios/me/progresso", () => {
   it('{"acao":"pokestop"} → 200 com +50 XP', async () => {
     const { auth } = loginAs({ id: "u1" });

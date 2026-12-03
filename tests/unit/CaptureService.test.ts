@@ -88,6 +88,7 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
 
     expect(result.progresso).toEqual({ xp: 20, nivel: 1 });
     expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
+    expect(prismaMock.animalUsuario.create.mock.calls[0]![0].data.origem).toBe("catalogacao");
     // O retângulo precisa ser DESTE animal
     expect(prismaMock.retanguloEnvolvente.count).toHaveBeenCalledWith({
       where: {
@@ -150,9 +151,9 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
     expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
     expect(prismaMock.usuario.update).not.toHaveBeenCalled();
     expect(result.progresso).toBeUndefined();
-    // "origem" e o parceiro não são colunas do banco
+    // A origem fica gravada (Mapa do Diário); o parceiro não é coluna do banco
     const gravado = prismaMock.animalUsuario.create.mock.calls[0]![0].data;
-    expect(gravado.origem).toBeUndefined();
+    expect(gravado.origem).toBe("troca");
     expect(gravado.idUsuarioParceiro).toBeUndefined();
   });
 
@@ -240,5 +241,31 @@ describe("CaptureService.getMyCapturedAnimals", () => {
 
   it("exige o id do usuário", async () => {
     await expect(service.getMyCapturedAnimals("")).rejects.toThrow();
+  });
+});
+
+describe("CaptureService.getMeusRegistros", () => {
+  it("busca os registros do usuário com ponto, data e origem, do mais recente ao mais antigo", async () => {
+    const registro = {
+      idAnimal: 5,
+      latitude: -20.75,
+      longitude: -42.88,
+      dtCaptura: new Date("2026-11-20T12:00:00Z"),
+      origem: "catalogacao",
+      animal: { idAnimal: 5, nomePopular: "Tucano", nomeCientifico: "Ramphastos toco", foto: "t.png" },
+    };
+    prismaMock.animalUsuario.findMany.mockResolvedValue([registro]);
+
+    const result = await service.getMeusRegistros("u1");
+
+    expect(result).toEqual([registro]);
+    const consulta = prismaMock.animalUsuario.findMany.mock.calls[0]![0];
+    expect(consulta.where).toEqual({ usuarioId: "u1" });
+    expect(consulta.select).toMatchObject({ latitude: true, longitude: true, dtCaptura: true, origem: true });
+    expect(consulta.orderBy).toEqual({ dtCaptura: "desc" });
+  });
+
+  it("exige o id do usuário", async () => {
+    await expect(service.getMeusRegistros("")).rejects.toThrow();
   });
 });

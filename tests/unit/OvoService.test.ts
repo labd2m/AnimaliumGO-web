@@ -121,7 +121,7 @@ describe("OvoService.registrarCaminhada", () => {
     expect(marcado.where).toEqual({ idOvo: 3 });
     expect(marcado.data).toMatchObject({ chocado: true, idAnimal: 7, kmAndado: 3.1 });
     const registro = prismaMock.animalUsuario.create.mock.calls[0]![0].data;
-    expect(registro).toMatchObject({ usuarioId: "u1", idAnimal: 7, latitude: -20.7, longitude: -42.8 });
+    expect(registro).toMatchObject({ usuarioId: "u1", idAnimal: 7, latitude: -20.7, longitude: -42.8, origem: "ovo" });
 
     expect(resultado.chocados).toEqual([tucano]);
     expect(resultado.progresso).toEqual({ xp: 100, nivel: 1 });

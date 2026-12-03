@@ -57,7 +57,7 @@ export class OvoRepository {
         data: { kmAndado, chocado: true, idAnimal, dtChocado: agora },
       }),
       prisma.animalUsuario.create({
-        data: { usuarioId: ovo.usuarioId, idAnimal, latitude, longitude, dtCaptura: agora },
+        data: { usuarioId: ovo.usuarioId, idAnimal, latitude, longitude, dtCaptura: agora, origem: "ovo" },
       }),
     ]);
   }
