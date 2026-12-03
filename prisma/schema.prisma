@@ -18,7 +18,6 @@ model Usuario {
   id          String   @id 
   nome        String
   sexo        String
-  foto        String?
   dtCadastro  DateTime @default(now())
   nivel       Int      @default(1)
   xp          Int      @default(0)
