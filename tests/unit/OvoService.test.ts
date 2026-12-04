@@ -127,6 +127,18 @@ describe("OvoService.registrarCaminhada", () => {
     expect(resultado.progresso).toEqual({ xp: 100, nivel: 1 });
   });
 
+  it("o ovo sorteia só espécies da classe Aves", async () => {
+    addUser({ id: "u1", xp: 0, nivel: 1 });
+    prismaMock.ovo.findMany.mockResolvedValue([ovo({ idOvo: 3, incubado: true, kmAndado: 2.9 })]);
+    prismaMock.animal.findMany.mockResolvedValue([tucano]);
+
+    await service.registrarCaminhada("u1", 0.5, 0, 0);
+
+    expect(prismaMock.animal.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { classe: { equals: "Aves", mode: "insensitive" } } }),
+    );
+  });
+
   it("sem espécies cadastradas o ovo guarda a distância e espera", async () => {
     addUser({ id: "u1" });
     prismaMock.ovo.findMany.mockResolvedValue([ovo({ incubado: true, kmAndado: 2.9 })]);

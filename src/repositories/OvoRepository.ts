@@ -35,10 +35,12 @@ export class OvoRepository {
     return prisma.ovo.update({ where: { idOvo }, data: { kmAndado } });
   }
 
-  // Espécies que podem sair de um ovo. FUTURO: quando os dados existirem, filtrar só as aves
-  // (where: { classe: "Aves" }).
+  // Espécies que podem sair de um ovo: só as aves
   async findEspeciesParaOvo() {
-    return prisma.animal.findMany({ select: ESPECIE_RESUMO });
+    return prisma.animal.findMany({
+      where: { classe: { equals: "Aves", mode: "insensitive" } },
+      select: ESPECIE_RESUMO,
+    });
   }
 
   // Choca o ovo e registra a espécie no Diário do jogador numa única transação:
