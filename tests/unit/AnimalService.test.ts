@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   AnimalService,
   ANIMAL_REQUIRED_FIELDS,
+  lerZonas,
 } from "../../src/services/AnimalService";
+import { ZONAS_DA_MATA } from "../../src/utils/zonasDaMata";
 import { prismaMock, storageBucket, PUBLIC_URL } from "../mocks";
 import {
   stubImageFetch,
@@ -148,9 +150,10 @@ describe("AnimalService.importFromSpreadsheet", () => {
   const mockDb = (jaCadastrados: string[] = []) => {
     prismaMock.presetHabitat.findMany.mockResolvedValue([presetMata, presetVicosa]);
     prismaMock.animal.findMany.mockResolvedValue(
-      jaCadastrados.map((nomeCientifico) => ({ nomeCientifico })),
+      jaCadastrados.map((nomeCientifico, i) => ({ nomeCientifico, idAnimal: 100 + i })),
     );
     prismaMock.animal.create.mockResolvedValue({ idAnimal: 1 });
+    prismaMock.animal.update.mockResolvedValue({ idAnimal: 100 });
   };
 
   const importRows = (rows: Record<string, unknown>[]) => {
@@ -162,14 +165,14 @@ describe("AnimalService.importFromSpreadsheet", () => {
     stubImageFetch();
     const report = await importRows([validSheetRow()]);
 
-    expect(report).toEqual({ success: 1, failed: 0, skipped: 0, errors: [] });
+    expect(report).toEqual({ success: 1, updated: 0, failed: 0, skipped: 0, errors: [] });
     const { data } = prismaMock.animal.create.mock.calls[0]![0];
     expect(data.foto).toBe(PUBLIC_URL);
     expect(data.retangulos.create).toEqual(presetMata.retangulos);
     expect(data).toMatchObject({
       nomePopular: "Onça-pintada",
       nomeCientifico: "Panthera onca",
-      subordem: "Feliformia",
+      ordem: "Carnivora",
       habito: "Noturno",
       tamanhoMedio: "1,8 m",
       pesoMedio: "90 kg",
@@ -214,13 +217,13 @@ describe("AnimalService.importFromSpreadsheet", () => {
     );
   });
 
-  it("importa todas as abas, aceitando Ordem no lugar de Subordem", async () => {
+  it("importa todas as abas, aceitando a coluna antiga Subordem no lugar de Ordem", async () => {
     stubImageFetch();
     mockDb();
-    const { Subordem, ...semSubordem } = validSheetRow();
+    const { Ordem, ...semOrdem } = validSheetRow();
     const ave = {
-      ...semSubordem,
-      Ordem: "Anseriformes",
+      ...semOrdem,
+      Subordem: "Anseriformes",
       "Nome popular": "irerê",
       "Nome científico": "Dendrocygna viduata",
     };
@@ -234,7 +237,7 @@ describe("AnimalService.importFromSpreadsheet", () => {
     expect(report.success).toBe(2);
     expect(report.failed).toBe(1);
     expect(report.errors[0]).toContain("Aba Aba2, linha 3 (Sem dieta)");
-    expect(prismaMock.animal.create.mock.calls[1]![0].data.subordem).toBe("Anseriformes");
+    expect(prismaMock.animal.create.mock.calls[1]![0].data.ordem).toBe("Anseriformes");
   });
 
   it("linha sem Imagem Gerada IA é ignorada sem baixar nada", async () => {
@@ -243,12 +246,12 @@ describe("AnimalService.importFromSpreadsheet", () => {
     delete row["Imagem Gerada IA"];
 
     const report = await importRows([row]);
-    expect(report).toEqual({ success: 0, failed: 0, skipped: 1, errors: [] });
+    expect(report).toEqual({ success: 0, updated: 0, failed: 0, skipped: 1, errors: [] });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("espécie já cadastrada (ou repetida na planilha) é ignorada", async () => {
-    stubImageFetch();
+  it("espécie já cadastrada é atualizada sem baixar a imagem; repetida na planilha é ignorada", async () => {
+    const fetchMock = stubImageFetch();
     mockDb(["PANTHERA ONCA"]);
     const outra = { ...validSheetRow(), "Nome científico": "Puma concolor" };
 
@@ -256,8 +259,15 @@ describe("AnimalService.importFromSpreadsheet", () => {
       xlsxBuffer([validSheetRow(), outra, outra]),
     );
 
-    expect(report).toEqual({ success: 1, failed: 0, skipped: 2, errors: [] });
+    expect(report).toEqual({ success: 1, updated: 1, failed: 0, skipped: 1, errors: [] });
     expect(prismaMock.animal.create).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1); // só a espécie nova
+
+    const { where, data } = prismaMock.animal.update.mock.calls[0]![0];
+    expect(where).toEqual({ idAnimal: 100 });
+    expect(data.foto).toBeUndefined(); // mantém a foto atual
+    expect(data).toMatchObject({ nomePopular: "Onça-pintada", statusIUCN: "nt" });
+    expect(data.retangulos).toEqual({ deleteMany: {}, create: presetMata.retangulos });
   });
 
   it("Localização 'Viçosa' liga o animal ao retângulo de Viçosa (sem diferenciar acento)", async () => {
@@ -278,7 +288,7 @@ describe("AnimalService.importFromSpreadsheet", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("periculosidade vazia é aceita e IUCN vazio vira 'lc'", async () => {
+  it("periculosidade vazia é aceita e IUCN vazio vira 'dd'", async () => {
     stubImageFetch();
     const row: any = validSheetRow();
     delete row.Periculosidade;
@@ -289,7 +299,82 @@ describe("AnimalService.importFromSpreadsheet", () => {
     expect(report.success).toBe(1);
     const { data } = prismaMock.animal.create.mock.calls[0]![0];
     expect(data.periculosidade).toBeUndefined();
-    expect(data.statusIUCN).toBe("lc");
+    expect(data.statusIUCN).toBe("dd");
+  });
+
+  it("tamanho e peso ausentes viram '0'", async () => {
+    stubImageFetch();
+    const row: any = validSheetRow();
+    delete row["Tamanho médio"];
+    delete row["Peso médio"];
+
+    const report = await importRows([row]);
+
+    expect(report.success).toBe(1);
+    const { data } = prismaMock.animal.create.mock.calls[0]![0];
+    expect(data).toMatchObject({ tamanhoMedio: "0", pesoMedio: "0" });
+  });
+
+  it("coluna de chuva: SIM marca a espécie como favorecida, NÃO ou vazio não", async () => {
+    stubImageFetch();
+    const chuva = "Maior ocorrência durante a chuva?";
+    const report = await importRows([
+      { ...validSheetRow(), [chuva]: "SIM" },
+      { ...validSheetRow(), "Nome científico": "Puma concolor", [chuva]: "NÃO" },
+      { ...validSheetRow(), "Nome científico": "Leopardus pardalis" },
+    ]);
+
+    expect(report.success).toBe(3);
+    const chuvas = prismaMock.animal.create.mock.calls.map((c: any) => c[0].data.favorecidoPelaChuva);
+    expect(chuvas).toEqual([true, false, false]);
+  });
+
+  it("'Distribuição no jogo' é lida como Localização", async () => {
+    stubImageFetch();
+    const { Localização, ...semLocalizacao } = validSheetRow();
+    const report = await importRows([
+      { ...semLocalizacao, "Distribuição no jogo": "Zonas: Viçosa" },
+    ]);
+
+    expect(report.success).toBe(1);
+    const { data } = prismaMock.animal.create.mock.calls[0]![0];
+    expect(data.retangulos.create).toEqual(presetVicosa.retangulos);
+  });
+
+  it("'Zonas: A e B' junta os retângulos dos dois presets", async () => {
+    stubImageFetch();
+    const report = await importRows([
+      { ...validSheetRow(), Localização: "Zonas: Mata e Viçosa" },
+    ]);
+
+    expect(report.success).toBe(1);
+    const { data } = prismaMock.animal.create.mock.calls[0]![0];
+    expect(data.retangulos.create).toEqual([
+      ...presetMata.retangulos,
+      ...presetVicosa.retangulos,
+    ]);
+  });
+
+  it("'Zonas: nenhuma' cadastra a espécie sem zona", async () => {
+    stubImageFetch();
+    const report = await importRows([
+      { ...validSheetRow(), Localização: "Zonas: nenhuma" },
+    ]);
+
+    expect(report.success).toBe(1);
+    const { data } = prismaMock.animal.create.mock.calls[0]![0];
+    expect(data.retangulos.create).toEqual([]);
+  });
+
+  it("'Zonas: todas' exige os presets das 7 zonas da Zona da Mata", async () => {
+    stubImageFetch();
+    const report = await importRows([
+      { ...validSheetRow(), Localização: "Zonas: todas" },
+    ]);
+
+    // O mock só tem "Mata" e "Viçosa": a primeira zona sem preset reprova a linha
+    expect(report.failed).toBe(1);
+    expect(report.errors[0]).toContain('Localização "Cataguases" não está cadastrada');
   });
 
   it("linha sem campo obrigatório vira 'failed' sem baixar nem subir imagem", async () => {
@@ -328,7 +413,7 @@ describe("AnimalService.importFromSpreadsheet", () => {
   it("ignora linhas sem nome popular e científico", async () => {
     stubImageFetch();
     const report = await importRows([{ Classe: "Mammalia" }]);
-    expect(report).toEqual({ success: 0, failed: 0, skipped: 0, errors: [] });
+    expect(report).toEqual({ success: 0, updated: 0, failed: 0, skipped: 0, errors: [] });
   });
 
   it("link de foto quebrado vira 'failed'", async () => {
@@ -338,5 +423,42 @@ describe("AnimalService.importFromSpreadsheet", () => {
     expect(report.failed).toBe(1);
     expect(report.errors[0]).toContain("Falha ao baixar imagem");
     expect(prismaMock.animal.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("lerZonas", () => {
+  it.each([
+    ["Zonas: Juiz de Fora, Muriaé e Viçosa", ["Juiz de Fora", "Muriaé", "Viçosa"]],
+    ["Zonas: Viçosa, Muriaé", ["Viçosa", "Muriaé"]],
+    ["Cataguases, Muriaé e Manhuaçu", ["Cataguases", "Muriaé", "Manhuaçu"]],
+    ["Juiz de Fora", ["Juiz de Fora"]],
+    ["Zonas: nenhuma", []],
+    ["nenhuma", []],
+    ["", []],
+  ])("'%s'", (texto, esperado) => {
+    expect(lerZonas(texto)).toEqual(esperado);
+  });
+
+  it("'todas' (com ou sem 'Zonas:') vira as 7 zonas da Zona da Mata", () => {
+    expect(lerZonas("Zonas: todas")).toEqual([...ZONAS_DA_MATA]);
+    expect(lerZonas("todas")).toEqual([...ZONAS_DA_MATA]);
+  });
+});
+
+describe("AnimalService — campo favorecidoPelaChuva", () => {
+  it("aceita o campo no cadastro e converte texto para boolean", async () => {
+    prismaMock.animal.create.mockResolvedValue({ idAnimal: 1 });
+    await service.createAnimal({ ...validAnimal(), favorecidoPelaChuva: "true" });
+
+    const { data } = prismaMock.animal.create.mock.calls[0]![0];
+    expect(data.favorecidoPelaChuva).toBe(true);
+  });
+
+  it("edição pode desmarcar o campo", async () => {
+    prismaMock.animal.update.mockResolvedValue({ idAnimal: 1 });
+    await service.updateAnimal(1, { favorecidoPelaChuva: false });
+
+    const { data } = prismaMock.animal.update.mock.calls[0]![0];
+    expect(data).toEqual({ favorecidoPelaChuva: false });
   });
 });

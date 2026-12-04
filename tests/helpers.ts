@@ -39,7 +39,7 @@ export const loginAsAdmin = () => loginAs({ id: "admin-1", isAdmin: true });
 // Payload completo de Animal (os 12 campos obrigatórios + periculosidade, que é opcional).
 export const validAnimal = () => ({
   classe: "Mammalia",
-  subordem: "Feliformia",
+  ordem: "Carnivora",
   familia: "Felidae",
   nomePopular: "Onça-pintada",
   nomeCientifico: "Panthera onca",
@@ -57,7 +57,7 @@ export const validAnimal = () => ({
 // existem na planilha, mas a importação deve ignorá-los.
 export const validSheetRow = () => ({
   Classe: "Mammalia",
-  Subordem: "Feliformia",
+  Ordem: "Carnivora",
   Família: "Felidae",
   "Nome popular": "Onça-pintada",
   "Nome científico": "Panthera onca",

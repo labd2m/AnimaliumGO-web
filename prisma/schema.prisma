@@ -31,7 +31,7 @@ model Usuario {
 model Animal {
   idAnimal       Int      @id @default(autoincrement())
   classe         String
-  subordem       String
+  ordem          String
   familia        String
   nomePopular    String
   nomeCientifico String
@@ -45,7 +45,8 @@ model Animal {
   pesoMedio      String
 
   // Espécie mais avistada em dias de chuva: ganha bilhetes extras no sorteio quando chove.
-  // Gerado com auxílio de IA, fora da planilha dos colaboradores (não validado por eles).
+  // Vem da coluna "Maior ocorrência durante a chuva?" da planilha dos colaboradores
+  // (gerada por eles com auxílio de IA, ainda não validada) ou do formulário do painel.
   favorecidoPelaChuva Boolean @default(false)
 
   capturas         AnimalUsuario[]
