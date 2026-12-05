@@ -28,9 +28,7 @@ export class ReportVgiService {
       throw new Error("A foto do animal é obrigatória para o reporte VGI.");
     }
 
-    // Só espécies que o jogador já obteve (a busca do app mostra só essas). Valida antes do
-    // upload (não deixa foto órfã no bucket). 422 = o app descarta o relato da fila offline
-    // em vez de reenviá-lo para sempre.
+    // Só espécies que o jogador já obteve. Valida antes do upload; o 422 faz o app descartar o relato da fila.
     if (!(await this.repository.userHasCaptured(userId, data.idAnimalSugerido))) {
       throw new ReportVgiError("Você ainda não obteve esta espécie.", 422);
     }
@@ -71,13 +69,11 @@ export class ReportVgiService {
     const report = await this.repository.findById(idReport);
     if (!report) throw new ReportVgiError("Relato não encontrado.", 404);
 
-    // Só sai de "Pendente", e de forma atômica: duas aprovações simultâneas ou um
-    // Aprovado → Rejeitado → Aprovado não concedem o XP duas vezes.
+    // Só altera relatos pendentes, de forma atômica: o XP nunca é concedido duas vezes.
     const changed = await this.repository.updateStatusIfPending(idReport, status);
     if (!changed) throw new ReportVgiError("Relato já validado.", 409);
 
-    // Aprovado dá XP ao autor; rejeitado tira a mesma quantidade (pode baixar o nível).
-    // Como o status só sai de "Pendente" uma vez, ganho ou perda acontecem uma única vez.
+    // Aprovado dá XP ao autor; rejeitado tira a mesma quantidade.
     if (status === "Aprovado") {
       await this.userService.grantXp(report.usuarioId, XP_BY_ACTION.vgiAprovado);
     } else {

@@ -45,8 +45,6 @@ model Animal {
   pesoMedio      String
 
   // Espécie mais avistada em dias de chuva: ganha bilhetes extras no sorteio quando chove.
-  // Vem da coluna "Maior ocorrência durante a chuva?" da planilha dos colaboradores
-  // (gerada por eles com auxílio de IA, ainda não validada) ou do formulário do painel.
   favorecidoPelaChuva Boolean @default(false)
 
   capturas         AnimalUsuario[]
@@ -67,7 +65,7 @@ model RetanguloEnvolvente {
 
   animal Animal @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
 
-  @@index([lat_sw, lat_ne]) // acelera a busca "ponto dentro do retângulo" do spawn
+  @@index([lat_sw, lat_ne]) // acelera a busca "ponto dentro do retângulo" do sorteio
 }
 
 model PresetHabitat {
@@ -116,7 +114,7 @@ model ReportVGI {
   usuario Usuario @relation(fields: [usuarioId], references: [id])
   animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal], onDelete: Cascade)
 
-  @@index([status, latitude]) // acelera a busca de relatos aprovados próximos (spawn)
+  @@index([status, latitude]) // acelera a busca de relatos aprovados próximos (sorteio)
 }
 
 model Evento {
@@ -153,9 +151,7 @@ model EventoAnimal {
 }
 
 
-// Ovo do jogador. Todos os ovos são iguais (a cor é só estética): chocam com a mesma
-// distância e sorteiam do mesmo grupo de espécies. A espécie (idAnimal) só é definida
-// quando o ovo choca, no servidor (OvoService).
+// Ovo do jogador. A espécie só é definida quando o ovo choca (OvoService).
 model Ovo {
   idOvo      Int       @id @default(autoincrement())
   usuarioId  String

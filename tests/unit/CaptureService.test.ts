@@ -89,7 +89,7 @@ describe("CaptureService.createCapture (anti-spoofing)", () => {
     expect(result.progresso).toEqual({ xp: 20, nivel: 1 });
     expect(prismaMock.reportVGI.count).not.toHaveBeenCalled();
     expect(prismaMock.animalUsuario.create.mock.calls[0]![0].data.origem).toBe("catalogacao");
-    // O retângulo precisa ser DESTE animal
+    // O retângulo precisa ser deste animal
     expect(prismaMock.retanguloEnvolvente.count).toHaveBeenCalledWith({
       where: {
         idAnimal: 5,

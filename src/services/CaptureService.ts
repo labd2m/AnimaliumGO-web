@@ -19,9 +19,7 @@ export class CaptureService {
   async createCapture(userId: string, data: any) {
     if (!userId) throw new Error("ID do usuário é obrigatório.");
 
-    // Troca por Bluetooth: a espécie vem de outro jogador, então área e horário não se
-    // aplicam e não há XP. Só vale se o parceiro for outro usuário e já tiver a espécie;
-    // sem isso, qualquer cliente poderia "receber por troca" qualquer espécie.
+    // Troca por Bluetooth: sem regra de área/horário e sem XP; o parceiro precisa ser outro usuário e já ter a espécie.
     const daTroca = data.origem === "troca";
     if (daTroca) {
       const parceiro = data.idUsuarioParceiro;
@@ -34,7 +32,7 @@ export class CaptureService {
       }
     }
 
-    // Evento dinâmico libera local e horário das espécies dele (mesma regra do spawn).
+    // Evento dinâmico libera local e horário das espécies dele (mesma regra do sorteio).
     // Tolerância no fim do evento: quem viu o animal pouco antes do encerramento ainda captura.
     const agora = new Date();
     const doEvento =
@@ -60,8 +58,7 @@ export class CaptureService {
         throw new Error("Localização fora da área de ocorrência deste animal.");
       }
 
-      // Mesma regra de hábito/horário do spawn (com tolerância na virada do período):
-      // sem isto, pela API daria para capturar um animal diurno à noite.
+      // Mesma regra de horário do sorteio, com tolerância na virada do período.
       const animal = await this.repository.findHabito(data.idAnimal);
       if (!animal) throw new Error("Animal não encontrado.");
 

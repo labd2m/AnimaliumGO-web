@@ -6,7 +6,7 @@ const isMissing = (value: unknown) =>
   value === null ||
   (typeof value === "string" && value.trim() === "");
 
-// Lança um erro listando TODOS os campos obrigatórios ausentes ou vazios.
+// Lança um erro listando todos os campos obrigatórios ausentes ou vazios.
 export const assertRequiredFields = (data: any, fields: readonly string[]) => {
   const missing = fields.filter((field) => isMissing(data?.[field]));
 

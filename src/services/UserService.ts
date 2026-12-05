@@ -76,10 +76,7 @@ export class UserService {
     return this.repository.update(id, { xp, nivel });
   }
 
-  // Tira XP e desce de nível quando necessário: inverso exato do grantXp.
-  // O xp guardado é o progresso dentro do nível atual (o nível n precisa de n * 1000), então
-  // ao ficar negativo o usuário volta um nível e recupera o total daquele nível.
-  // Piso: nível 1 com 0 XP (não existe nível abaixo do inicial nem XP negativo).
+  // Tira XP e, se preciso, desce de nível (inverso do grantXp). Nunca fica abaixo de nível 1 com 0 XP.
   // Ex.: nível 10 com 100 XP perdendo 200 -> nível 9 com 8900 XP.
   async removeXp(id: string, xpPerdido: number) {
     const user = await this.repository.findById(id);

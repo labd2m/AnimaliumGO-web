@@ -50,7 +50,7 @@ export class ReportVgiRepository {
     return count === 1;
   }
 
-  // O usuário já obteve esta espécie (captura ou ovo)? Capturada implica cadastrada (FK com cascade).
+  // O usuário já tem esta espécie no Diário (captura, ovo ou troca)?
   async userHasCaptured(usuarioId: string, idAnimal: number): Promise<boolean> {
     const total = await prisma.animalUsuario.count({
       where: { usuarioId, idAnimal },

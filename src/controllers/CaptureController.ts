@@ -13,8 +13,7 @@ export class CaptureController {
         idAnimal: parseInt(req.body.idAnimal, 10),
         latitude: parseFloat(req.body.latitude),
         longitude: parseFloat(req.body.longitude),
-        // "troca" = espécie recebida de outro jogador por Bluetooth (ver CaptureService);
-        // ausente = catalogação no mapa. Ovos chocam no próprio servidor (OvoService).
+        // "troca" = espécie recebida por Bluetooth; ausente = catalogação no mapa.
         origem: req.body.origem === "troca" ? ("troca" as const) : undefined,
         idUsuarioParceiro:
           typeof req.body.idUsuarioParceiro === "string" ? req.body.idUsuarioParceiro : undefined,

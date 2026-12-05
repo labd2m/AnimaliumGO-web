@@ -47,7 +47,7 @@ describe("UserService.updateProgress", () => {
     expect(user.xp).toBe(xp);
   });
 
-  // "choca" saiu: o XP de chocar é dado pelo servidor quando o ovo choca (OvoService)
+  // O XP de chocar ovo é dado pelo próprio servidor (OvoService), não por esta rota
   it.each(["captura", "choca", "vgiAprovado", "evolui", "hack", undefined])(
     "rejeita a ação %j sem alterar o usuário",
     async (acao) => {

@@ -1,5 +1,5 @@
 // Regras de horário e área das aparições, usadas pela validação da catalogação e pelos eventos.
-// O SORTEIO em si roda no aplicativo Android (Model/SorteioDeAparicoes.java), que espelha
+// O sorteio em si roda no aplicativo Android (Model/SorteioDeAparicoes.java), que espelha
 // estas mesmas regras: se mudar algo aqui, mude lá também.
 
 // Raio do quadrado de influência de cada relato VGI aprovado.
@@ -29,7 +29,7 @@ const HABITO_DO_PERIODO: Record<Periodo, Habito> = {
 // consegue catalogá-lo logo depois da virada (17h01, Entardecer).
 export const TOLERANCIA_CAPTURA_MINUTOS = 30;
 
-// Hora solar local a partir do relógio do servidor (UTC) — o jogador não consegue alterar
+// Hora solar local a partir do relógio do servidor (UTC), que o jogador não consegue alterar
 export const horaSolar = (lng: number, agora: Date): number => {
   const horaUtc = agora.getUTCHours() + agora.getUTCMinutes() / 60;
   return (((horaUtc + lng / 15) % 24) + 24) % 24;

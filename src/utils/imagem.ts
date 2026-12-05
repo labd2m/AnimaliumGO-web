@@ -1,7 +1,7 @@
 import sharp from "sharp";
 
 // Reduz o peso da imagem antes de ir para o bucket do Supabase:
-// corrige a rotação pelo EXIF e limita o MAIOR lado a `maxLado` (sem ampliar fotos pequenas).
+// corrige a rotação pelo EXIF e limita o maior lado a `maxLado` (sem ampliar fotos pequenas).
 // - "jpeg" (padrão): fotos reais (VGI). Uma foto de celular de ~4MB cai para ~150-300KB.
 // - "webp": imagens de espécie. Preserva o fundo transparente (o pin do mapa no app
 //   depende disso); o JPEG não tem canal alfa e o sharp pintaria o fundo de preto.

@@ -1,7 +1,5 @@
 {
-  // Projeto TypeScript só para os testes (o tsconfig raiz inclui apenas src/).
-  // Sem ele o editor trata tests/ como projeto "inferido" e, no TS 6+, não carrega
-  // @types/node (Buffer, process...). Só checagem: o Vitest executa os testes sozinho.
+  // Só para o editor checar os testes; quem executa é o Vitest.
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "rootDir": "..",

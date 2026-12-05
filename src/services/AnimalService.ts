@@ -212,7 +212,7 @@ export class AnimalService {
     return spawnAreas;
   }
 
-  // Lê TODAS as abas. Colunas fora do mapeamento (Foto, Fonte, Origem, Mapa...) são ignoradas.
+  // Lê todas as abas. Colunas fora do mapeamento (Foto, Fonte, Origem, Mapa...) são ignoradas.
   // Espécie nova é cadastrada; espécie já cadastrada (mesmo nome científico) é atualizada,
   // mantendo a foto atual.
   async importFromSpreadsheet(fileBuffer: Buffer) {

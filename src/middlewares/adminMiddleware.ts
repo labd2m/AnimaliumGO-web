@@ -4,7 +4,7 @@ import { UserRepository } from "../repositories/UserRepository";
 
 const userRepository = new UserRepository();
 
-// Deve ser usado sempre APÓS o authMiddleware (depende de req.userId).
+// Deve ser usado sempre depois do authMiddleware (depende de req.userId).
 export const adminMiddleware = async (
   req: AuthenticatedRequest,
   res: Response,

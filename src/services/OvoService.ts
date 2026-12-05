@@ -2,9 +2,7 @@ import { Ovo } from "@prisma/client";
 import { OvoRepository } from "../repositories/OvoRepository";
 import { UserService, XP_BY_ACTION } from "./UserService";
 
-// Regras dos ovos. Todos os ovos são iguais: a cor é só estética, todos chocam com a mesma
-// distância e sorteiam do mesmo grupo de espécies. Quem decide a eclosão é o servidor:
-// o app só informa quantos km o jogador andou (POST /api/ovos/caminhada).
+// Regras dos ovos. Quem decide a eclosão é o servidor; o app só informa os km andados.
 export const MAX_OVOS = 9;
 export const MAX_INCUBADOS = 3;
 export const KM_PARA_CHOCAR = 3;
