@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Animal" ALTER COLUMN "fonte" DROP NOT NULL,
+ALTER COLUMN "origem" DROP NOT NULL;

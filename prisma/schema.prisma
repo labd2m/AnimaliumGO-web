@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../diagrama-animalium.pdf"
+  theme    = "neutral"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Usuario {
+  id          String   @id 
+  nome        String
+  sexo        String
+  dtCadastro  DateTime @default(now())
+  nivel       Int      @default(1)
+  xp          Int      @default(0)
+  isAdmin     Boolean  @default(false)
+
+  animaisCapturados AnimalUsuario[]
+  reportsVGI        ReportVGI[]
+  ovos              Ovo[]
+}
+
+model Animal {
+  idAnimal       Int      @id @default(autoincrement())
+  classe         String
+  ordem          String
+  familia        String
+  nomePopular    String
+  nomeCientifico String
+  foto           String   
+  habitat        String
+  periculosidade String?
+  statusIUCN     String
+  habito         String
+  dieta          String
+  tamanhoMedio   String
+  pesoMedio      String
+
+  // Espécie mais avistada em dias de chuva: ganha bilhetes extras no sorteio quando chove.
+  favorecidoPelaChuva Boolean @default(false)
+
+  capturas         AnimalUsuario[]
+  reportsSugeridos ReportVGI[]
+  retangulos       RetanguloEnvolvente[]
+  eventos          EventoAnimal[]
+  ovos             Ovo[]
+}
+
+model RetanguloEnvolvente {
+  idRetangulo Int    @id @default(autoincrement())
+  idAnimal    Int
+  
+  lat_sw      Float
+  lng_sw      Float
+  lat_ne      Float
+  lng_ne      Float
+
+  animal Animal @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
+
+  @@index([lat_sw, lat_ne]) // acelera a busca "ponto dentro do retângulo" do sorteio
+}
+
+model PresetHabitat {
+  idPreset   Int               @id @default(autoincrement())
+  nome       String            @unique
+  retangulos RetanguloPreset[]
+}
+
+model RetanguloPreset {
+  idRetangulo Int   @id @default(autoincrement())
+  idPreset    Int
+  
+  lat_sw      Float
+  lng_sw      Float
+  lat_ne      Float
+  lng_ne      Float
+
+  preset PresetHabitat @relation(fields: [idPreset], references: [idPreset], onDelete: Cascade)
+}
+
+model AnimalUsuario {
+  usuarioId     String   
+  idAnimal      Int
+  dtCaptura     DateTime
+  latitude      Float
+  longitude     Float
+  // Como a espécie entrou no Diário: "catalogacao" (no mapa), "ovo" (chocou) ou "troca"
+  origem        String   @default("catalogacao")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  animal  Animal  @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
+
+  @@id([usuarioId, idAnimal, dtCaptura])
+}
+
+model ReportVGI {
+  idReport         Int      @id @default(autoincrement())
+  usuarioId        String  
+  idAnimalSugerido Int
+  fotoReal         String   
+  latitude         Float
+  longitude        Float
+  status           String   @default("Pendente") 
+  dtReport         DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  animal  Animal  @relation(fields: [idAnimalSugerido], references: [idAnimal], onDelete: Cascade)
+
+  @@index([status, latitude]) // acelera a busca de relatos aprovados próximos (sorteio)
+}
+
+model Evento {
+  idEvento   Int      @id @default(autoincrement())
+  nome       String
+  dataInicio DateTime
+  dataFim    DateTime
+
+  animais    EventoAnimal[]
+  retangulos RetanguloEvento[] 
+}
+
+model RetanguloEvento {
+  idRetangulo Int    @id @default(autoincrement())
+  idEvento    Int
+  
+  lat_sw      Float
+  lng_sw      Float
+  lat_ne      Float
+  lng_ne      Float
+
+  evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
+}
+
+model EventoAnimal {
+  idEvento     Int
+  idAnimal     Int
+  taxaAparicao Float
+
+  evento Evento @relation(fields: [idEvento], references: [idEvento], onDelete: Cascade)
+  animal Animal @relation(fields: [idAnimal], references: [idAnimal], onDelete: Cascade)
+
+  @@id([idEvento, idAnimal])
+}
+
+
+// Ovo do jogador. A espécie só é definida quando o ovo choca (OvoService).
+model Ovo {
+  idOvo      Int       @id @default(autoincrement())
+  usuarioId  String
+  cor        String
+  incubado   Boolean   @default(false)
+  kmAndado   Float     @default(0)
+  chocado    Boolean   @default(false)
+  idAnimal   Int?
+  dtObtido   DateTime  @default(now())
+  dtChocado  DateTime?
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  animal  Animal? @relation(fields: [idAnimal], references: [idAnimal], onDelete: SetNull)
+
+  @@index([usuarioId, chocado])
+}

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Animal" ALTER COLUMN "foto" SET DATA TYPE TEXT;

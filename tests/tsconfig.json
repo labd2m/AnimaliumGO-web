@@ -1,0 +1,16 @@
+{
+  // Só para o editor checar os testes; quem executa é o Vitest.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    // Herdado do raiz para gerar .d.ts do build; nos testes só causaria erros de "tipo não portável"
+    "declaration": false,
+    "declarationMap": false,
+    // Os testes rodam como ESM pelo Vitest/Vite (top-level await, imports sem extensão)
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts"]
+}
