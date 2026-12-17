@@ -4,7 +4,7 @@ import { assertRequiredFields } from "../utils/validation";
 
 export const XP_BY_ACTION = {
   captura: 20,
-  pokestop: 50,
+  ufvstop: 50,
   choca: 100,
   vgiAprovado: 200,
   // Perda: um relato rejeitado tira a mesma quantidade que um aprovado daria
@@ -13,7 +13,7 @@ export const XP_BY_ACTION = {
 
 // Únicas ações que o cliente pode informar na rota de progresso. O XP de chocar um ovo
 // é dado pelo próprio servidor quando o ovo choca (OvoService).
-export const CLIENT_ACTIONS = ["pokestop"] as const;
+export const CLIENT_ACTIONS = ["ufvstop"] as const;
 type ClientAction = (typeof CLIENT_ACTIONS)[number];
 
 const MAX_LEVEL = 40;
