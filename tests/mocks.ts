@@ -67,6 +67,9 @@ export function resetMocks() {
   prismaMock.eventoAnimal.findMany.mockResolvedValue([]);
   prismaMock.eventoAnimal.count.mockResolvedValue(0);
 
+  // Padrão: o usuário não tem relatos VGI (a exclusão de conta não tem fotos para apagar)
+  prismaMock.reportVGI.findMany.mockResolvedValue([]);
+
   prismaMock.usuario.findUnique.mockImplementation(
     async ({ where }: any) => fakeDb.users.get(where.id) ?? null,
   );
@@ -85,6 +88,7 @@ export function resetMocks() {
 
   supabaseMock.storage.from.mockReturnValue(storageBucket);
   storageBucket.upload.mockResolvedValue({ data: {}, error: null });
+  storageBucket.remove.mockResolvedValue({ data: [], error: null });
   storageBucket.getPublicUrl.mockReturnValue({
     data: { publicUrl: PUBLIC_URL },
   });

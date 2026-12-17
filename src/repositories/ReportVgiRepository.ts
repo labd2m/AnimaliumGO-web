@@ -13,7 +13,7 @@ export class ReportVgiRepository {
     return prisma.reportVGI.findMany({
       include: {
         animal: true,
-        usuario: { select: { id: true, nome: true } },
+        usuario: { select: { id: true, nome: true, nivel: true } },
       },
       orderBy: { dtReport: "desc" },
     });
@@ -41,11 +41,12 @@ export class ReportVgiRepository {
     });
   }
 
-  // Atualiza só se ainda estiver Pendente (condição no próprio UPDATE). true = mudou.
-  async updateStatusIfPending(idReport: number, status: string): Promise<boolean> {
+  // Atualiza só se o status ainda for fromStatus (condição no próprio UPDATE). true = mudou.
+  // Decisão manual: tira a marca de aprovado automaticamente.
+  async updateStatusIf(idReport: number, fromStatus: string, toStatus: string): Promise<boolean> {
     const { count } = await prisma.reportVGI.updateMany({
-      where: { idReport, status: "Pendente" },
-      data: { status },
+      where: { idReport, status: fromStatus },
+      data: { status: toStatus, aprovadoAutomaticamente: false },
     });
     return count === 1;
   }

@@ -153,12 +153,12 @@ describe("GET /api/capturas/me/registros", () => {
 });
 
 describe("PATCH /api/usuarios/me/progresso", () => {
-  it('{"acao":"pokestop"} → 200 com +50 XP', async () => {
+  it('{"acao":"ufvstop"} → 200 com +50 XP', async () => {
     const { auth } = loginAs({ id: "u1" });
     const res = await request(app)
       .patch("/api/usuarios/me/progresso")
       .set(auth)
-      .send({ acao: "pokestop" });
+      .send({ acao: "ufvstop" });
 
     expect(res.status).toBe(200);
     expect(res.body.xp).toBe(50);

@@ -109,6 +109,7 @@ model ReportVGI {
   latitude         Float
   longitude        Float
   status           String   @default("Pendente") 
+  aprovadoAutomaticamente Boolean @default(false) // aprovado sem ADM (autor nível 10+); decisão manual zera
   dtReport         DateTime @default(now())
 
   usuario Usuario @relation(fields: [usuarioId], references: [id])

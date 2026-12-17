@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { UserService } from "../../src/services/UserService";
-import { prismaMock, supabaseMock } from "../mocks";
+import { prismaMock, storageBucket, supabaseMock } from "../mocks";
 import { addUser } from "../helpers";
 
 const service = new UserService();
@@ -41,7 +41,7 @@ describe("UserService.grantXp", () => {
 });
 
 describe("UserService.updateProgress", () => {
-  it.each([["pokestop", 50]])("ação %s concede %i de XP", async (acao, xp) => {
+  it.each([["ufvstop", 50]])("ação %s concede %i de XP", async (acao, xp) => {
     addUser({ id: "u1" });
     const user = await service.updateProgress("u1", acao);
     expect(user.xp).toBe(xp);
@@ -157,5 +157,50 @@ describe("UserService.deleteUser", () => {
     });
     await expect(service.deleteUser("u1")).rejects.toThrow("Erro no Auth: boom");
     expect(prismaMock.usuario.delete).not.toHaveBeenCalled();
+    expect(storageBucket.remove).not.toHaveBeenCalled();
+  });
+
+  it("apaga do Storage as fotos dos relatos VGI do usuário", async () => {
+    const BASE = "https://x.supabase.co/storage/v1/object/public/vgi-fotos";
+    prismaMock.reportVGI.findMany.mockResolvedValue([
+      { fotoReal: `${BASE}/u1/relato-1.webp` },
+      { fotoReal: `${BASE}/u1/relato%202.webp` },
+      { fotoReal: "https://outro.site/sem-bucket.png" }, // fora do bucket: ignorada
+    ]);
+    supabaseMock.auth.admin.deleteUser.mockResolvedValue({ error: null });
+    prismaMock.usuario.delete.mockResolvedValue({ id: "u1" });
+
+    const usuario = await service.deleteUser("u1");
+
+    expect(usuario).toEqual({ id: "u1" });
+    expect(prismaMock.reportVGI.findMany).toHaveBeenCalledWith({
+      where: { usuarioId: "u1" },
+      select: { fotoReal: true },
+    });
+    expect(supabaseMock.storage.from).toHaveBeenCalledWith("vgi-fotos");
+    expect(storageBucket.remove).toHaveBeenCalledWith(["u1/relato-1.webp", "u1/relato 2.webp"]);
+  });
+
+  it("não chama o Storage quando o usuário não tem relatos", async () => {
+    supabaseMock.auth.admin.deleteUser.mockResolvedValue({ error: null });
+
+    await service.deleteUser("u1");
+
+    expect(prismaMock.usuario.delete).toHaveBeenCalledWith({ where: { id: "u1" } });
+    expect(storageBucket.remove).not.toHaveBeenCalled();
+  });
+
+  it("conclui a exclusão mesmo se o Storage falhar ao apagar as fotos", async () => {
+    prismaMock.reportVGI.findMany.mockResolvedValue([
+      { fotoReal: "https://x.supabase.co/storage/v1/object/public/vgi-fotos/u1/relato-1.webp" },
+    ]);
+    supabaseMock.auth.admin.deleteUser.mockResolvedValue({ error: null });
+    prismaMock.usuario.delete.mockResolvedValue({ id: "u1" });
+    storageBucket.remove.mockResolvedValue({ data: null, error: { message: "fora do ar" } });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(service.deleteUser("u1")).resolves.toEqual({ id: "u1" });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("Falha ao apagar 1 foto(s)"));
+    log.mockRestore();
   });
 });
