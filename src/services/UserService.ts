@@ -4,7 +4,7 @@ import { assertRequiredFields } from "../utils/validation";
 
 export const XP_BY_ACTION = {
   captura: 20,
-  pokestop: 50,
+  ufvstop: 50,
   choca: 100,
   vgiAprovado: 200,
   // Perda: um relato rejeitado tira a mesma quantidade que um aprovado daria
@@ -13,7 +13,7 @@ export const XP_BY_ACTION = {
 
 // Únicas ações que o cliente pode informar na rota de progresso. O XP de chocar um ovo
 // é dado pelo próprio servidor quando o ovo choca (OvoService).
-export const CLIENT_ACTIONS = ["pokestop"] as const;
+export const CLIENT_ACTIONS = ["ufvstop"] as const;
 type ClientAction = (typeof CLIENT_ACTIONS)[number];
 
 const MAX_LEVEL = 40;
@@ -130,9 +130,30 @@ export class UserService {
   async deleteUser(id: string) {
     if (!id) throw new Error("ID do usuário é obrigatório para deleção.");
 
+    // Guardadas antes: depois de apagar os relatos não há mais como saber quais eram
+    const fotos = await this.repository.listarFotosDosRelatos(id);
+
     const { error } = await supabase.auth.admin.deleteUser(id);
     if (error) throw new Error(`Erro no Auth: ${error.message}`);
 
-    return this.repository.delete(id);
+    const usuario = await this.repository.delete(id);
+    await this.apagarFotosDoStorage(fotos);
+    return usuario;
+  }
+
+  // As fotos dos relatos também são dados pessoais (podem mostrar o próprio jogador).
+  // Uma falha aqui não desfaz a exclusão: só fica registrada no log para limpeza manual.
+  private async apagarFotosDoStorage(urls: string[]) {
+    const BUCKET = "vgi-fotos";
+    const nomes = urls
+      .map((url) => url.split(`/${BUCKET}/`)[1])
+      .filter((nome): nome is string => Boolean(nome))
+      .map((nome) => decodeURIComponent(nome));
+    if (nomes.length === 0) return;
+
+    const { error } = await supabase.storage.from(BUCKET).remove(nomes);
+    if (error) {
+      console.error(`Falha ao apagar ${nomes.length} foto(s) do Storage: ${error.message}`);
+    }
   }
 }

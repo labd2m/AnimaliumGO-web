@@ -25,6 +25,15 @@ export class UserRepository {
     });
   }
 
+  // URLs das fotos de todos os relatos VGI do usuário (para apagá-las do Storage na exclusão da conta)
+  async listarFotosDosRelatos(id: string): Promise<string[]> {
+    const relatos = await prisma.reportVGI.findMany({
+      where: { usuarioId: id },
+      select: { fotoReal: true },
+    });
+    return relatos.map((r) => r.fotoReal);
+  }
+
   async delete(id: string): Promise<Usuario> {
     await prisma.animalUsuario.deleteMany({
       where: { usuarioId: id },

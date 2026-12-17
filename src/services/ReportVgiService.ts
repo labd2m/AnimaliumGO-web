@@ -2,6 +2,9 @@ import { ReportVgiRepository } from "../repositories/ReportVgiRepository";
 import { UploadService } from "./UploadService";
 import { UserService, XP_BY_ACTION } from "./UserService";
 
+// Nível a partir do qual o relato do jogador é aprovado sem passar por um ADM
+export const NIVEL_AUTO_APROVACAO_VGI = 10;
+
 // Erro com o status HTTP que o controller deve devolver
 export class ReportVgiError extends Error {
   constructor(
@@ -35,16 +38,25 @@ export class ReportVgiService {
 
     const fotoUrl = await this.uploadService.uploadImage(file, "vgi-fotos");
 
+    // Jogador experiente (nível 10+) tem o relato aprovado na hora; o ADM ainda pode rejeitar depois.
+    const autor = await this.userService.getUserById(userId);
+    const aprovadoAutomaticamente = (autor?.nivel ?? 1) >= NIVEL_AUTO_APROVACAO_VGI;
+
     const reportData = {
       usuarioId: userId,
       idAnimalSugerido: data.idAnimalSugerido,
       fotoReal: fotoUrl,
       latitude: data.latitude,
       longitude: data.longitude,
-      status: "Pendente",
+      status: aprovadoAutomaticamente ? "Aprovado" : "Pendente",
+      aprovadoAutomaticamente,
     };
 
-    return this.repository.create(reportData);
+    const report = await this.repository.create(reportData);
+    if (aprovadoAutomaticamente) {
+      await this.userService.grantXp(userId, XP_BY_ACTION.vgiAprovado);
+    }
+    return report;
   }
 
   async getAllReports() {
@@ -69,17 +81,32 @@ export class ReportVgiService {
     const report = await this.repository.findById(idReport);
     if (!report) throw new ReportVgiError("Relato não encontrado.", 404);
 
-    // Só altera relatos pendentes, de forma atômica: o XP nunca é concedido duas vezes.
-    const changed = await this.repository.updateStatusIfPending(idReport, status);
-    if (!changed) throw new ReportVgiError("Relato já validado.", 409);
-
-    // Aprovado dá XP ao autor; rejeitado tira a mesma quantidade.
-    if (status === "Aprovado") {
-      await this.userService.grantXp(report.usuarioId, XP_BY_ACTION.vgiAprovado);
-    } else {
-      await this.userService.removeXp(report.usuarioId, XP_BY_ACTION.vgiRejeitado);
+    if (report.status === status) {
+      throw new ReportVgiError(`Relato já está ${status}.`, 409);
     }
 
-    return { ...report, status };
+    // Pendente vale 200. Reverter uma decisão desfaz o XP dela e aplica o da nova (400),
+    // deixando o autor como se a nova decisão tivesse sido a primeira.
+    const xp =
+      report.status === "Pendente"
+        ? XP_BY_ACTION.vgiAprovado
+        : XP_BY_ACTION.vgiAprovado + XP_BY_ACTION.vgiRejeitado;
+
+    // Só muda se o status ainda for o lido acima (atômico): o XP nunca é aplicado duas vezes.
+    const changed = await this.repository.updateStatusIf(idReport, report.status, status);
+    if (!changed) {
+      throw new ReportVgiError(
+        "O relato foi alterado por outro administrador. Recarregue a página.",
+        409,
+      );
+    }
+
+    if (status === "Aprovado") {
+      await this.userService.grantXp(report.usuarioId, xp);
+    } else {
+      await this.userService.removeXp(report.usuarioId, xp);
+    }
+
+    return { ...report, status, aprovadoAutomaticamente: false };
   }
 }

@@ -59,6 +59,22 @@ describe("POST /api/vgi", () => {
       status: "Pendente",
     });
   });
+
+  it("autor nível 10+ → 201 já Aprovado, marcado como automático e com +200 XP", async () => {
+    const { auth } = loginAs({ id: "u1", nivel: 10, xp: 0 });
+    prismaMock.animalUsuario.count.mockResolvedValue(1);
+    prismaMock.reportVGI.create.mockImplementation(async ({ data }: any) => ({ idReport: 1, ...data }));
+
+    const res = await request(app)
+      .post("/api/vgi")
+      .set(auth)
+      .field(fields)
+      .attach("foto", ...image);
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ status: "Aprovado", aprovadoAutomaticamente: true });
+    expect(fakeDb.users.get("u1").xp).toBe(200);
+  });
 });
 
 describe("PATCH /api/vgi/:id/status", () => {
@@ -84,6 +100,26 @@ describe("PATCH /api/vgi/:id/status", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(409); // já validado
     expect(fakeDb.users.get("autor").xp).toBe(200);
+  });
+
+  it("reverter um aprovado para Rejeitado tira 400 XP do autor", async () => {
+    const { auth } = loginAsAdmin();
+    addUser({ id: "autor", xp: 500, nivel: 2 });
+    prismaMock.reportVGI.findUnique.mockResolvedValue({
+      idReport: 1,
+      usuarioId: "autor",
+      status: "Aprovado",
+    });
+    prismaMock.reportVGI.updateMany.mockResolvedValue({ count: 1 });
+
+    const res = await request(app)
+      .patch("/api/vgi/1/status")
+      .set(auth)
+      .send({ status: "Rejeitado" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe("Rejeitado");
+    expect(fakeDb.users.get("autor").xp).toBe(100);
   });
 
   it("status inválido → 400", async () => {
